@@ -1,7 +1,7 @@
 // Service worker: fa funzionare l'app anche senza connessione.
 // Prima prova la rete (così vedi subito le modifiche che pubblichi su GitHub),
 // se non c'è connessione usa la copia salvata.
-const CACHE = 'palestra-v3';
+const CACHE = 'palestra-v4';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
@@ -13,4 +13,10 @@ self.addEventListener('fetch', e => {
   e.respondWith(fetch(e.request).then(r => {
     const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r;
   }).catch(() => caches.match(e.request).then(r => r || caches.match('./index.html'))));
+});
+
+// tocco sulla notifica del timer: riporta all'app
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => cs.length ? cs[0].focus() : self.clients.openWindow('./')));
 });
