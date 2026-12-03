@@ -110,10 +110,14 @@ h1,h2,h3{overflow-wrap:anywhere}
 html{background:var(--bg);min-height:100%}
 body{padding-top:calc(env(safe-area-inset-top) + 14px);min-height:calc(100vh + 1px);min-height:calc(100lvh + 1px)}
 /* --- timer di recupero --- */
-.tbtn{display:inline-flex;align-items:center;gap:4px;margin:5px 0 0 6px;height:26px;padding:0 9px;border-radius:6px;border:1px solid var(--accD);color:var(--accD);background:var(--accBg);font:700 13px -apple-system,BlinkMacSystemFont,sans-serif;font-variant-numeric:tabular-nums;vertical-align:top;cursor:pointer}
+.tbtn{display:inline-flex;align-items:center;gap:4px;margin:0;flex:none;height:26px;padding:0 9px;border-radius:6px;border:1px solid var(--accD);color:var(--accD);background:var(--accBg);font:700 13px -apple-system,BlinkMacSystemFont,sans-serif;font-variant-numeric:tabular-nums;vertical-align:top;cursor:pointer}
 .tbtn svg{width:14px;height:14px;flex:none}
-.pres{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 4px 2px}
-.pres .tbtn{margin:0;height:36px;padding:0 12px;font-size:14px}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:5px}.srow .sr{margin-top:0}
+.pres{display:flex;gap:10px;align-items:center;margin:8px 4px 2px}
+.step{display:inline-flex;align-items:center;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--card);overflow:hidden}
+.step button{width:38px;height:100%;border:0;background:none;color:var(--ink);font:700 20px -apple-system,BlinkMacSystemFont,sans-serif}
+.step b{min-width:48px;text-align:center;font-variant-numeric:tabular-nums;font-size:16px}
+.pres .tbtn.go{height:36px;padding:0 12px;font-size:14px;margin-left:auto}
 #timer{position:fixed;left:12px;right:12px;bottom:calc(140px + env(safe-area-inset-bottom));max-width:656px;margin:auto;z-index:7;background:var(--ink);color:var(--bg);border-radius:16px;padding:10px 12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.3);overflow:hidden}
 body.nosave #timer{bottom:calc(74px + env(safe-area-inset-bottom))}
 #timer .tt{display:flex;align-items:center;gap:8px}
@@ -927,7 +931,7 @@ function rOggi() {
     const reps = v.r.map((x, i) => `<label class="f"><span>S${i + 1}</span><input inputmode="numeric" pattern="[0-9]*" data-n="${esc(e.nome)}" data-k="r${i}" value="${esc(x)}" placeholder="${e.min}"></label>`).join('');
     const kg = e.unita === 'kg' ? `<label class="f"><span>kg</span><input class="kg" inputmode="decimal" data-n="${esc(e.nome)}" data-k="kg" value="${esc(v.kg)}" placeholder="kg"></label>` : '';
     const rs = secRec(e.rec);
-    return `<div class="card ex"><div class="exh"><h3>${esc(e.nome)}</h3><span class="sr">${esc(srTxt(e))}</span>${rs ? `<button class="tbtn" data-tm="${rs}" data-tn="${esc(e.nome)}" aria-label="Avvia recupero di ${mmss(rs)}">${CLOCK}${mmss(rs)}</button>` : ''}</div>
+    return `<div class="card ex"><div class="exh"><h3>${esc(e.nome)}</h3><div class="srow"><span class="sr">${esc(srTxt(e))}</span>${rs ? `<button class="tbtn" data-tm="${rs}" data-tn="${esc(e.nome)}" aria-label="Avvia recupero di ${mmss(rs)}">${CLOCK}${mmss(rs)}</button>` : ''}</div></div>
       <div class="meta">Ultima volta: <b>${esc(lastTxt(l))}</b></div><span class="sug ${sg.cls}">${esc(sg.txt)}</span>
       <div class="inp ${e.unita === 'kg' ? '' : 'nokg'}" style="--n:${v.r.length}">${kg}${reps}</div>
       ${e.note ? `<details><summary>Come eseguirlo</summary>${esc(e.note)}</details>` : ''}</div>`;
@@ -937,7 +941,7 @@ function rOggi() {
   ${f.id ? `<div class="card" style="border-color:var(--acc)"><b>Stai modificando l'allenamento del ${esc(fdate(f.data))}</b><div class="row" style="margin-top:8px"><button class="btn sm" data-x="annulla">Annulla modifica</button></div></div>` : ''}
   <div class="sh"><h2>${esc(sc.nome)}</h2><input type="date" id="fdata" value="${esc(f.data)}" aria-label="Data"></div>
   <p class="note" style="margin:0 6px 4px">Riscaldamento 8': cardio leggero, mobilità rapida, 1-2 serie di avvicinamento.</p>
-  <div class="pres"><span class="note">Timer:</span>${[45, 60, 90, 120, 180].map(t => `<button class="tbtn" data-tm="${t}" data-tn="Recupero">${mmss(t)}</button>`).join('')}</div>
+  <div class="pres"><span class="note">Timer</span><span class="step"><button data-ts="-15" aria-label="Togli 15 secondi">−</button><b id="tsv">${mmss(tSet())}</b><button data-ts="15" aria-label="Aggiungi 15 secondi">+</button></span><button class="tbtn go" data-tm="set" data-tn="Recupero">${CLOCK}Avvia</button></div>
   <div class="sec">Pesi</div>${pesi.map(card).join('')}
   ${addome.length ? `<div class="sec">Addominali in superserie · 45" tra un giro e l'altro</div>${addome.map(card).join('')}` : ''}
   <div class="sec">Finale</div>
@@ -1088,7 +1092,8 @@ function rAlt() {
 const CLOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>';
 const secRec = r => { if (!r) return 0; const m = /(\d+)\s*'/.exec(r), x = /(\d+)\s*"/.exec(r); return (m ? +m[1] * 60 : 0) + (x ? +x[1] : 0); };
 const mmss = t => `${Math.floor(t / 60)}:${pad(t % 60)}`;
-const TIMER_KEY = 'palestra_timer_v1';
+const TIMER_KEY = 'palestra_timer_v1', TSET_KEY = 'palestra_timer_scelto';
+const tSet = () => { const v = +lsGet(TSET_KEY); return v >= 15 && v <= 600 ? v : 60; };   // tempo del timer libero, parte da 1:00
 const T = { end: 0, dur: 0, nome: '', iv: null, lock: null, ac: null, doneAt: 0 };
 function audioOn() {   // va chiamato da un tocco: iOS sblocca l'audio solo così
   try { if (!T.ac) { const C = window.AudioContext || window.webkitAudioContext; if (C) T.ac = new C(); } if (T.ac && T.ac.state === 'suspended') T.ac.resume(); } catch (e) {}
@@ -1206,7 +1211,8 @@ async function persistCfg() {
 app.addEventListener('click', async e => {
   const b = e.target.closest('button,[data-op]'); if (!b) return;
   const d = b.dataset;
-  if (d.tm) { startTimer(+d.tm, d.tn); return; }
+  if (d.ts) { const v = Math.min(600, Math.max(15, tSet() + +d.ts)); lsSet(TSET_KEY, v); $('#tsv').textContent = mmss(v); return; }
+  if (d.tm) { startTimer(d.tm === 'set' ? tSet() : +d.tm, d.tn); return; }
   if (d.sc) { if (S.form && S.form.id) return toast('Prima salva o annulla la modifica'); S.cur = d.sc; S.form = null; render(); return; }
   if (d.op != null) { S.open = S.open === d.op ? null : d.op; render(); return; }
   if (d.mod) { const s = S.sessions.find(x => x.id === d.mod); if (!s || !scheda(s.scheda)) return toast('La scheda di questo allenamento non esiste più');
