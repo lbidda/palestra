@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Palestra">
+<meta name="theme-color" content="#14181a">
+<title>Palestra</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+/* VOICE: asciutta e pratica, da spogliatoio: si usa tra una serie e l'altra.
+   IDEA: il cartellino del campo da tennis / il quaderno d'allenamento a righe.
+   PICTURE: la lista degli esercizi di oggi è la pagina stessa, in alto.
+   COLOUR and TYPE: inchiostro scuro, giallo pallina da tennis per tasti e scelta attiva, verde oliva per i valori chiave; solo il font di sistema (SF Pro su iPhone).
+   LAYOUT: una colonna, barra di navigazione in basso a portata di pollice, pulsante Salva fisso. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f4ee,#0f1213);--card:light-dark(#ffffff,#1a1f21);--ink:light-dark(#14181a,#eef1ea);
+--mut:light-dark(#5e655f,#9aa39c);--line:light-dark(#e2e5dc,#2a3133);--acc:#d4f53c;--accInk:#14181a;
+--up:light-dark(#1f8a3b,#5fd17a);--upBg:light-dark(#e6f6e8,#163222);--dn:light-dark(#c4520c,#ff9a57);--dnBg:light-dark(#fdeee3,#3a2414);
+--field:light-dark(#f6f7f2,#111517);--accD:light-dark(#5b7a00,#d4f53c);--accBg:light-dark(#f2fad0,#252d10)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:clip;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(150px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+h1,h2,h3{font-weight:750;letter-spacing:-.01em;line-height:1.18;margin:0}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px 6px;max-width:680px;margin:auto}
+header h1{font-size:28px}header h1::before{content:"";display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--acc);box-shadow:inset -3px -2px 0 rgba(0,0,0,.12);margin-right:9px;vertical-align:2px}
+.pill{font-size:12px;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:3px 10px;white-space:nowrap}
+main{max-width:680px;margin:auto;padding:0 12px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:8px 4px 10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-width:54px;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:700 16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:0 12px}
+.chip.on{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+.chip.add{color:var(--mut)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sh{display:flex;align-items:end;justify-content:space-between;gap:10px;margin:6px 4px 10px}
+.sh h2{font-size:23px}
+.sh input[type=date]{width:auto}
+.sec{font-weight:700;font-size:14px;color:var(--accD);margin:20px 6px 8px;display:flex;gap:8px;align-items:center}
+.sec::after{content:"";flex:1;height:1px;background:var(--line)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+.ex h3{font-size:18px}
+.exh{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.sr{font-size:14px;color:var(--mut);white-space:nowrap}
+.meta{font-size:14px;color:var(--mut);margin-top:4px}.meta b{color:var(--ink);font-weight:650}
+.sug{display:inline-block;margin-top:8px;font-weight:700;font-size:15px;padding:4px 10px;border-radius:8px;background:var(--field)}
+.sug.up{background:var(--upBg);color:var(--up)}.sug.dn{background:var(--dnBg);color:var(--dn)}
+.inp{display:grid;grid-template-columns:1.3fr repeat(var(--n,3),minmax(0,1fr));gap:8px;margin-top:12px}
+.inp.nokg{grid-template-columns:repeat(var(--n,3),minmax(0,1fr))}
+.f{display:flex;flex-direction:column;gap:3px}
+.f span{font-size:12px;color:var(--mut);text-align:center}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1.5px solid var(--line);border-radius:10px;padding:10px;width:100%}
+.inp input{text-align:center;font-size:20px;font-weight:700;height:52px;padding:6px}.inp input[data-k=kg]{background:var(--accBg);border-color:color-mix(in srgb,var(--accD) 35%,transparent)}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px;border-color:var(--ink)}
+details{margin-top:10px;font-size:14px;color:var(--mut)}
+summary{cursor:pointer;min-height:28px;color:var(--accD);font-weight:600}
+.btn{height:48px;border-radius:12px;border:0;padding:0 18px;font:700 17px -apple-system,sans-serif;background:var(--field);color:var(--ink);border:1.5px solid var(--line)}
+.btn.pri{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+.btn.bad{color:var(--dn)}
+.btn.sm{height:40px;font-size:15px;padding:0 12px}
+.ic{width:40px;height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-size:17px}
+.save{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));padding:10px 12px;background:linear-gradient(transparent,var(--bg) 35%);z-index:5}
+.save .btn{display:block;width:100%;max-width:656px;margin:auto;height:54px;font-size:18px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav button{position:relative;height:64px;border:0;background:none;color:var(--mut);font:600 12px -apple-system,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--accD)}
+nav button.on::before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:32px;height:4px;border-radius:0 0 4px 4px;background:var(--acc)}
+.note{font-size:14px;color:var(--mut)}
+.list .it{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 2px;border-bottom:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-top:0;color:var(--ink);font:inherit;text-align:left}
+.list .it:last-child{border-bottom:0}
+.big{font-weight:750;font-size:19px;white-space:nowrap}
+.d.up{color:var(--up)}.d.dn{color:var(--dn)}
+.fig{position:relative;height:180px;margin:6px 0 4px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--mut);font-weight:600;font-size:13px}
+td.n{text-align:right;white-space:nowrap}
+.ed{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.ed label{font-size:13px;color:var(--mut);display:flex;flex-direction:column;gap:4px}
+.ed .w{grid-column:1/-1}
+.exr{display:flex;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
+.exr:last-child{border-bottom:0}.exr .t{flex:1;font-size:15px}.exr .t small{display:block;color:var(--mut);font-size:13px}
+.empty{text-align:center;color:var(--mut);padding:30px 10px}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20;padding:12px calc(12px + env(safe-area-inset-bottom))}
+.ov .card{width:100%;max-width:480px;margin:0}
+.toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;z-index:30;transition:opacity .3s}
+.rt li{margin:0 0 10px}.rt b{display:block}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* --- leggibilità: niente testo schiacciato o sovrapposto --- */
+h1,h2,h3{overflow-wrap:anywhere}
+.sh{flex-wrap:wrap;align-items:center;gap:8px 12px}.sh h2{flex:1 1 200px}
+.exh{display:block}
+.sr{display:inline-block;margin-top:5px;font-size:13px;font-weight:700;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px;padding:1px 7px;white-space:normal}
+.inp input.kg{border-color:color-mix(in srgb,var(--acc) 75%,var(--line));background:color-mix(in srgb,var(--acc) 14%,var(--field))}
+.pill.ok{color:var(--up);border-color:currentColor}
+.toast{top:auto;bottom:calc(74px + env(safe-area-inset-bottom));width:min(656px,calc(100% - 24px));min-height:54px;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.list .it>span:first-child{flex:1 1 auto}.list .it>span:not(:first-child){flex:none}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
+.swb{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;border-radius:12px;border:1.5px solid var(--line);background:var(--field);color:var(--ink);font:600 12px -apple-system,sans-serif;cursor:pointer}
+.swb i{width:30px;height:30px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.swb.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--c) inset}
+.swb input[type=color]{width:30px;height:30px;padding:0;border:0;border-radius:50%;background:none}
+</style>
+</head>
+<body>
+<header><h1>Palestra</h1><span class="pill" id="mode">Caricamento…</span></header>
+<main id="app"><p class="empty">Caricamento…</p></main>
+<div class="save" id="savebar" hidden><button class="btn pri" id="savebtn">Salva allenamento</button></div>
+<nav id="nav">
+ <button data-t="oggi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/></svg>Allenamento</button>
+ <button data-t="prog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19h18M5 15l4-4 4 3 6-7"/></svg>Progressi</button>
+ <button data-t="stor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Storico</button>
+ <button data-t="sch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Scheda</button>
+ <button data-t="alt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>Altro</button>
+</nav>
+<script>
+{
+/* =====================================================================
+   SCHEDE PREDEFINITE. Di solito le modifichi dalla scheda «Scheda»
+   dell'app; questi sono solo i valori di partenza.
+   ===================================================================== */
+const DEFAULT_CFG = {
+ "v": 1,
+ "schede": [
+  {
+   "id": "1A",
+   "nome": "Spinta + quadricipiti",
+   "cardio": "Vogatore a intervalli · 15': 4' facile → 6 × (30\" forte + 60\" facile) → 2' defaticamento. Forte = 8/10 di sforzo, spinta prima con le gambe.",
+   "esercizi": [
+    {
+     "nome": "Leg press",
+     "serie": 3,
+     "min": 10,
+     "max": 12,
+     "lato": false,
+     "rec": "2'",
+     "unita": "kg",
+     "inc": 5,
+     "gruppo": "pesi",
+     "note": "Piedi a larghezza spalle a metà pedana. Scendi finché il bacino non si stacca dallo schienale, non bloccare le ginocchia in alto."
+    },
+    {
+     "nome": "Chest press (macchina)",
+     "serie": 3,
+     "min": 8,
+     "max": 12,
+     "lato": false,
+     "rec": "2'",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "pesi",
+     "note": "Impugnature all'altezza del petto, scapole indietro e in basso. 2\" in discesa."
+    },
+    {
+     "nome": "Lat machine presa larga",
+     "serie": 3,
+     "min": 10,
+     "max": 12,
+     "lato": false,
+     "rec": "1'30\"",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "pesi",
+     "note": "Porta la barra al petto alto guidando con i gomiti, non dondolare col busto."
+    },
+    {
+     "nome": "Leg curl seduto",
+     "serie": 3,
+     "min": 10,
+     "max": 12,
+     "lato": false,
+     "rec": "1'30\"",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "pesi",
+     "note": "Ginocchio allineato al perno della macchina. Ritorno lento (2-3\")."
+    },
+    {
+     "nome": "Alzate laterali al cavo (1 braccio)",
+     "serie": 3,
+     "min": 12,
+     "max": 15,
+     "lato": false,
+     "rec": "1'",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "pesi",
+     "note": "Cavo basso dietro di te, porta il gomito fino all'altezza della spalla. Carico leggero, niente slanci."
+    },
+    {
+     "nome": "Pushdown tricipiti al cavo (corda)",
+     "serie": 2,
+     "min": 12,
+     "max": 15,
+     "lato": false,
+     "rec": "1'",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "pesi",
+     "note": "Gomiti fermi ai fianchi, apri la corda in fondo."
+    },
+    {
+     "nome": "Crunch al cavo in ginocchio",
+     "serie": 3,
+     "min": 12,
+     "max": 15,
+     "lato": false,
+     "rec": "",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "addome",
+     "note": "Arrotola la schiena portando i gomiti verso le cosce: deve lavorare l'addome, non le braccia."
+    },
+    {
+     "nome": "Leg raise alla sedia romana",
+     "serie": 3,
+     "min": 10,
+     "max": 12,
+     "lato": false,
+     "rec": "45\"",
+     "unita": "rip",
+     "inc": null,
+     "gruppo": "addome",
+     "note": "Avambracci sugli appoggi, porta le ginocchia al petto arrotolando il bacino, scendi lento senza dondolare. Quando arrivi a 15, fallo a gambe tese."
+    }
+   ]
+  },
+  {
+   "id": "1B",
+   "nome": "Tirata + catena posteriore",
+   "cardio": "Technogym Ride · zona 2 · 15': Ritmo costante a cui riesci a parlare a frasi brevi (sforzo 5-6/10), cadenza 85-95 rpm. Ideale anche la sera dopo cena.",
+   "esercizi": [
+    {
+     "nome": "Hip thrust (macchina o multipower)",
+     "serie": 3,
+     "min": 10,
+     "max": 12,
+     "lato": false,
+     "rec": "2'",
+     "unita": "kg",
+     "inc": 5,
+     "gruppo": "pesi",
+     "note": "Mento verso il petto, spingi con i talloni, stringi i glutei 1\" in alto senza inarcare la schiena."
+    },
+    {
+     "nome": "Pulley basso presa stretta",
+     "serie": 3,
+     "min": 10,
+     "max": 12,
+     "lato": false,
+     "rec": "1'30\"",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "pesi",
+     "note": "Busto fermo e dritto, tira verso l'ombelico e stringi le scapole."
+    },
+    {
+     "nome": "Shoulder press (macchina)",
+     "serie": 3,
+     "min": 8,
+     "max": 12,
+     "lato": false,
+     "rec": "2'",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "pesi",
+     "note": "Schiena appoggiata, impugnature partono all'altezza del mento."
+    },
+    {
+     "nome": "Leg extension",
+     "serie": 3,
+     "min": 12,
+     "max": 15,
+     "lato": false,
+     "rec": "1'30\"",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "pesi",
+     "note": "1\" di pausa in alto, discesa controllata."
+    },
+    {
+     "nome": "Pectoral machine / croci ai cavi",
+     "serie": 2,
+     "min": 12,
+     "max": 15,
+     "lato": false,
+     "rec": "1'",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "pesi",
+     "note": "Gomiti leggermente piegati e fissi, movimento ad abbraccio."
+    },
+    {
+     "nome": "Curl bicipiti al cavo (barra)",
+     "serie": 2,
+     "min": 12,
+     "max": 15,
+     "lato": false,
+     "rec": "1'",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "pesi",
+     "note": "Gomiti fermi, discesa lenta."
+    },
+    {
+     "nome": "Crunch alla macchina (abdominal)",
+     "serie": 3,
+     "min": 12,
+     "max": 15,
+     "lato": false,
+     "rec": "",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "addome",
+     "note": "Espira mentre chiudi, pensa a portare lo sterno verso il bacino. Ritorno lento."
+    },
+    {
+     "nome": "Pallof press al cavo",
+     "serie": 3,
+     "min": 10,
+     "max": 10,
+     "lato": true,
+     "rec": "45\"",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "addome",
+     "note": "Cavo all'altezza del petto, di fianco alla macchina: spingi le mani avanti senza farti ruotare, 2\" di tenuta. Anti-rotazione, utile per il tennis."
+    }
+   ]
+  },
+  {
+   "id": "1C",
+   "nome": "Completo",
+   "cardio": "Tapis roulant in salita · 15': Camminata veloce: pendenza 8-12%, 5-6 km/h, senza tenerti ai corrimano. Basso impatto, brucia bene.",
+   "esercizi": [
+    {
+     "nome": "Hack squat (o squat al multipower)",
+     "serie": 3,
+     "min": 8,
+     "max": 10,
+     "lato": false,
+     "rec": "2'",
+     "unita": "kg",
+     "inc": 5,
+     "gruppo": "pesi",
+     "note": "Scendi almeno con le cosce parallele, ginocchia nella direzione delle punte."
+    },
+    {
+     "nome": "Chest press inclinata (macchina o multipower)",
+     "serie": 3,
+     "min": 8,
+     "max": 12,
+     "lato": false,
+     "rec": "2'",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "pesi",
+     "note": "Inclinazione 30°, porta il carico verso il petto alto."
+    },
+    {
+     "nome": "Rematore alla macchina (low row / T-bar)",
+     "serie": 3,
+     "min": 10,
+     "max": 12,
+     "lato": false,
+     "rec": "1'30\"",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "pesi",
+     "note": "Petto appoggiato, tira coi gomiti vicino al corpo."
+    },
+    {
+     "nome": "Lat machine presa neutra/stretta",
+     "serie": 3,
+     "min": 10,
+     "max": 12,
+     "lato": false,
+     "rec": "1'30\"",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "pesi",
+     "note": "Tira verso lo sterno, petto in fuori."
+    },
+    {
+     "nome": "Calf alla macchina",
+     "serie": 3,
+     "min": 12,
+     "max": 15,
+     "lato": false,
+     "rec": "1'",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "pesi",
+     "note": "Allungamento completo in basso (1\" di pausa), poi sali sulle punte."
+    },
+    {
+     "nome": "Face pull al cavo (corda)",
+     "serie": 3,
+     "min": 15,
+     "max": 15,
+     "lato": false,
+     "rec": "1'",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "pesi",
+     "note": "Cavo all'altezza degli occhi, tira verso la fronte aprendo i gomiti. Salute delle spalle."
+    },
+    {
+     "nome": "Woodchopper al cavo (alto → basso)",
+     "serie": 3,
+     "min": 10,
+     "max": 10,
+     "lato": true,
+     "rec": "",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "addome",
+     "note": "Ruota busto e anche insieme, braccia quasi tese. Gesto simile al dritto/rovescio."
+    },
+    {
+     "nome": "Reverse crunch su panca",
+     "serie": 3,
+     "min": 12,
+     "max": 15,
+     "lato": false,
+     "rec": "45\"",
+     "unita": "rip",
+     "inc": null,
+     "gruppo": "addome",
+     "note": "Supino, mani dietro la testa che tengono la panca: porta le ginocchia al petto staccando il bacino. Niente slancio."
+    }
+   ]
+  },
+  {
+   "id": "2A",
+   "nome": "Spinta + quadricipiti",
+   "cardio": "Technogym Ride a intervalli · 15': 4' facile → 6 × (40\" forte + 80\" facile) → 2' defaticamento. Sui «forte» alza la resistenza, non solo la cadenza.",
+   "esercizi": [
+    {
+     "nome": "Squat al multipower (o pendulum squat)",
+     "serie": 3,
+     "min": 6,
+     "max": 10,
+     "lato": false,
+     "rec": "2'",
+     "unita": "kg",
+     "inc": 5,
+     "gruppo": "pesi",
+     "note": "Piedi leggermente avanti rispetto al bilanciere, scendi fino alle cosce parallele, risali spingendo con tutto il piede."
+    },
+    {
+     "nome": "Panca piana al multipower (o chest press convergente)",
+     "serie": 3,
+     "min": 6,
+     "max": 10,
+     "lato": false,
+     "rec": "2'",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "pesi",
+     "note": "Bilanciere che scende sulla parte bassa del petto, gomiti a 45° dal busto, scapole strette."
+    },
+    {
+     "nome": "Lat machine presa inversa (supina)",
+     "serie": 3,
+     "min": 8,
+     "max": 12,
+     "lato": false,
+     "rec": "1'30\"",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "pesi",
+     "note": "Mani a larghezza spalle, palmi verso di te: tira fino al mento. Lavora molto anche il bicipite."
+    },
+    {
+     "nome": "Affondi bulgari al multipower",
+     "serie": 2,
+     "min": 10,
+     "max": 10,
+     "lato": true,
+     "rec": "1'30\"",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "pesi",
+     "note": "Piede dietro su una panca, scendi in verticale. Inizia senza carico o col solo bilanciere. Equilibrio e forza su una gamba: ottimo per il tennis."
+    },
+    {
+     "nome": "Leg curl sdraiato",
+     "serie": 3,
+     "min": 10,
+     "max": 12,
+     "lato": false,
+     "rec": "1'30\"",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "pesi",
+     "note": "Bacino schiacciato sulla panca, non sollevarlo mentre chiudi."
+    },
+    {
+     "nome": "Alzate laterali alla macchina",
+     "serie": 3,
+     "min": 12,
+     "max": 15,
+     "lato": false,
+     "rec": "1'",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "pesi",
+     "note": "Gomiti contro i cuscinetti, sali fino all'altezza delle spalle, 1\" di pausa."
+    },
+    {
+     "nome": "French press al cavo sopra la testa (corda)",
+     "serie": 2,
+     "min": 12,
+     "max": 15,
+     "lato": false,
+     "rec": "1'",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "pesi",
+     "note": "Di spalle al cavo, gomiti fermi vicino alla testa, distendi le braccia in avanti-alto."
+    },
+    {
+     "nome": "Crunch al cavo in ginocchio",
+     "serie": 3,
+     "min": 10,
+     "max": 12,
+     "lato": false,
+     "rec": "",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "addome",
+     "note": "Come nella Scheda 1 ma con più carico: 2\" di tenuta in basso."
+    },
+    {
+     "nome": "Knee raise alla sbarra",
+     "serie": 3,
+     "min": 8,
+     "max": 12,
+     "lato": false,
+     "rec": "45\"",
+     "unita": "rip",
+     "inc": null,
+     "gruppo": "addome",
+     "note": "Appeso alla sbarra, porta le ginocchia al petto arrotolando il bacino. Se è troppo difficile, torna alla sedia romana."
+    }
+   ]
+  },
+  {
+   "id": "2B",
+   "nome": "Tirata + catena posteriore",
+   "cardio": "Vogatore zona 2 · 15': Ritmo costante 22-24 colpi/min, sforzo 5-6/10. Cerca di tenere lo stesso passo (tempo ai 500 m) per tutto il tempo.",
+   "esercizi": [
+    {
+     "nome": "Stacco rumeno al multipower",
+     "serie": 3,
+     "min": 8,
+     "max": 10,
+     "lato": false,
+     "rec": "2'",
+     "unita": "kg",
+     "inc": 5,
+     "gruppo": "pesi",
+     "note": "Ginocchia leggermente piegate, spingi il bacino indietro tenendo la schiena dritta finché senti tirare i femorali, poi risali stringendo i glutei."
+    },
+    {
+     "nome": "Lat machine monobraccio al cavo alto",
+     "serie": 3,
+     "min": 10,
+     "max": 12,
+     "lato": true,
+     "rec": "1'",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "pesi",
+     "note": "In ginocchio o seduto, tira il gomito verso il fianco. Corregge le differenze tra lato destro e sinistro."
+    },
+    {
+     "nome": "Military press seduto al multipower",
+     "serie": 3,
+     "min": 8,
+     "max": 10,
+     "lato": false,
+     "rec": "2'",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "pesi",
+     "note": "Panca quasi verticale, bilanciere che scende davanti al mento, addome contratto."
+    },
+    {
+     "nome": "Leg press monopodalica",
+     "serie": 2,
+     "min": 10,
+     "max": 12,
+     "lato": true,
+     "rec": "1'",
+     "unita": "kg",
+     "inc": 5,
+     "gruppo": "pesi",
+     "note": "Un piede al centro della pedana, carico circa metà di quello a due gambe."
+    },
+    {
+     "nome": "Rematore al cavo basso monobraccio",
+     "serie": 3,
+     "min": 10,
+     "max": 12,
+     "lato": true,
+     "rec": "1'",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "pesi",
+     "note": "Ruota leggermente il busto in allungamento e tira portando il gomito dietro."
+    },
+    {
+     "nome": "Reverse pec deck (deltoide posteriore)",
+     "serie": 2,
+     "min": 15,
+     "max": 15,
+     "lato": false,
+     "rec": "1'",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "pesi",
+     "note": "Faccia allo schienale, braccia quasi tese, apri fino all'altezza delle spalle. Postura e spalle."
+    },
+    {
+     "nome": "Curl a martello al cavo (corda)",
+     "serie": 2,
+     "min": 12,
+     "max": 15,
+     "lato": false,
+     "rec": "1'",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "pesi",
+     "note": "Palmi che si guardano, gomiti fermi."
+    },
+    {
+     "nome": "Pallof press in ginocchio con tenuta",
+     "serie": 3,
+     "min": 8,
+     "max": 8,
+     "lato": true,
+     "rec": "",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "addome",
+     "note": "In ginocchio di fianco al cavo, spingi avanti e tieni 3\" a braccia tese senza ruotare."
+    },
+    {
+     "nome": "Crunch alla macchina (abdominal)",
+     "serie": 3,
+     "min": 10,
+     "max": 12,
+     "lato": false,
+     "rec": "45\"",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "addome",
+     "note": "Più carico rispetto alla Scheda 1, ritorno in 3\"."
+    }
+   ]
+  },
+  {
+   "id": "2C",
+   "nome": "Completo",
+   "cardio": "Tapis roulant in salita progressiva · 15': Parti dal 5% a 5,5 km/h e aumenta la pendenza dell'1% ogni 2' fino al 12%, poi 1' piano.",
+   "esercizi": [
+    {
+     "nome": "Leg press piedi alti e larghi",
+     "serie": 3,
+     "min": 10,
+     "max": 12,
+     "lato": false,
+     "rec": "2'",
+     "unita": "kg",
+     "inc": 5,
+     "gruppo": "pesi",
+     "note": "Piedi in alto sulla pedana e più larghi: lavorano di più glutei e femorali."
+    },
+    {
+     "nome": "Dip assistiti alla macchina",
+     "serie": 3,
+     "min": 8,
+     "max": 12,
+     "lato": false,
+     "rec": "1'30\"",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "pesi",
+     "note": "Busto leggermente in avanti, scendi finché le braccia sono a 90°. Più contrappeso = più facile."
+    },
+    {
+     "nome": "Pulley basso presa larga (barra lunga)",
+     "serie": 3,
+     "min": 10,
+     "max": 12,
+     "lato": false,
+     "rec": "1'30\"",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "pesi",
+     "note": "Tira verso il petto basso aprendo i gomiti: lavora la parte alta della schiena."
+    },
+    {
+     "nome": "Pullover al cavo alto (corda)",
+     "serie": 2,
+     "min": 12,
+     "max": 15,
+     "lato": false,
+     "rec": "1'",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "pesi",
+     "note": "Braccia quasi tese, porta la corda dall'alto fino alle cosce. Dorsali senza coinvolgere i bicipiti."
+    },
+    {
+     "nome": "Abductor machine (busto in avanti)",
+     "serie": 2,
+     "min": 15,
+     "max": 15,
+     "lato": false,
+     "rec": "1'",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "pesi",
+     "note": "Busto inclinato in avanti, apri le gambe. Gluteo medio: stabilità nei cambi di direzione."
+    },
+    {
+     "nome": "Face pull al cavo (corda)",
+     "serie": 3,
+     "min": 15,
+     "max": 15,
+     "lato": false,
+     "rec": "1'",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "pesi",
+     "note": "Come nella Scheda 1, aggiungendo una rotazione delle mani verso l'alto alla fine."
+    },
+    {
+     "nome": "Calf seduto",
+     "serie": 3,
+     "min": 12,
+     "max": 15,
+     "lato": false,
+     "rec": "1'",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "pesi",
+     "note": "Pausa di 1\" in basso e in alto."
+    },
+    {
+     "nome": "Woodchopper al cavo (basso → alto)",
+     "serie": 3,
+     "min": 10,
+     "max": 10,
+     "lato": true,
+     "rec": "",
+     "unita": "kg",
+     "inc": 2.5,
+     "gruppo": "addome",
+     "note": "Al contrario della Scheda 1: dal ginocchio verso la spalla opposta, ruotando anche e busto."
+    },
+    {
+     "nome": "Ab wheel (rotella) in ginocchio",
+     "serie": 3,
+     "min": 8,
+     "max": 10,
+     "lato": false,
+     "rec": "45\"",
+     "unita": "rip",
+     "inc": null,
+     "gruppo": "addome",
+     "note": "Avanza solo finché riesci a non inarcare la schiena. All'inizio vai poco lontano."
+    }
+   ]
+  }
+ ]
+};
+DEFAULT_CFG.routine = {
+ stretching: [
+  "Flessori dell'anca (affondo basso) | 40\" per lato | Ginocchio dietro a terra, stringi il gluteo e porta il bacino avanti.",
+  "Quadricipite | 30\" per lato | In piedi, tallone verso il gluteo, ginocchia vicine.",
+  "Femorali | 40\" per lato | Seduto, gamba tesa, schiena dritta, piegati dalle anche.",
+  "Glutei (figura 4) | 40\" per lato | Supino, caviglia sul ginocchio opposto, tira la coscia al petto.",
+  "Addominali (cobra) | 30\" | Prono, sollevi il busto tenendo il bacino a terra.",
+  "Pettorale al muro | 30\" per lato | Avambraccio sullo stipite a 90°, ruota il busto dall'altra parte.",
+  "Dorsali (child's pose) | 40\" | Seduto sui talloni, braccia avanti, sposta le mani a destra e sinistra.",
+  "Spalle e tricipiti | 30\" per lato | Braccio incrociato al petto, poi piegato dietro la testa.",
+  "Polpacci al muro | 30\" per lato | Gamba dietro tesa, tallone a terra; poi ginocchio piegato."
+ ],
+ mobilita: [
+  "Cat-cow | 8 lente | A quattro zampe, arrotonda e inarca una vertebra alla volta.",
+  "World's greatest stretch | 4 per lato | Affondo, gomito verso il piede, poi apri il braccio al cielo.",
+  "90/90 delle anche | 8 passaggi | Seduto con le ginocchia a 90°, ruota le gambe da un lato all'altro.",
+  "Open book | 8 per lato | Sul fianco, apri il braccio sopra e seguilo con lo sguardo.",
+  "Squat profondo tenuto | 45-60\" | Tieniti a una porta, ginocchia fuori, oscilla piano.",
+  "Ginocchio al muro | 10 per lato | Porta il ginocchio al muro senza staccare il tallone.",
+  "Dead bug | 8 per lato | Zona lombare schiacciata a terra, allunga braccio e gamba opposti.",
+  "Glute bridge | 12 (2\" in alto) | Spingi coi talloni, stringi i glutei.",
+  "Wall slide | 10 | Braccia al muro da W a Y senza staccare i polsi.",
+  "Versione completa (2-3 volte a settimana) | +10' | Squat lenti 2×12, affondi indietro 2×8, piegamenti 2×max-2, plank 2×40\", side plank 2×30\", Y-T-W 2×6, cerchi di anca e spalla, polsi."
+ ]
+};
+
+/* ============================ utilità ============================ */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => { if (v === '' || v == null) return null; const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : null; };
+const fmt = n => n == null ? '' : Number(n).toLocaleString('it-IT', {maximumFractionDigits: 2});
+const pad = n => String(n).padStart(2, '0');
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const fdate = s => { const p = String(s).split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0].slice(2)}` : s; };
+const clone = o => JSON.parse(JSON.stringify(o));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const LS_KEY = 'palestra_dati_v1', DRAFT_KEY = 'palestra_bozza_v1';
+const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+
+function toast(msg) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 350); }, 1800);
+}
+function ask(msg, ok = 'Conferma', bad = true) {
+  return new Promise(res => {
+    const o = document.createElement('div'); o.className = 'ov';
+    o.innerHTML = `<div class="card"><p style="margin:0 0 14px;font-size:17px"></p><div class="row" style="justify-content:flex-end"><button class="btn" data-a="0">Annulla</button><button class="btn ${bad ? 'bad' : 'pri'}" data-a="1"></button></div></div>`;
+    o.querySelector('p').textContent = msg; o.querySelector('[data-a="1"]').textContent = ok;
+    o.addEventListener('click', e => { const a = e.target.dataset.a; if (a != null || e.target === o) { o.remove(); res(a === '1'); } });
+    document.body.appendChild(o);
+  });
+}
+
+/* ============================ archivio ============================ */
+const Store = {
+  mode: 'local', db: null, uid: null,
+  async init() {
+    const d = lsGet(LS_KEY);
+    if (!lsSet('palestra_test', 1)) this.mode = 'mem';
+    return { cfg: d && d.cfg, sessions: (d && d.sessions) || [] };
+  },
+  _local() { if (!lsSet(LS_KEY, { cfg: S.cfgSaved ? S.cfg : null, sessions: S.sessions })) toast('Attenzione: non riesco a salvare su questo dispositivo'); },
+  async saveCfg(cfg) { if (this.mode === 'cloud') await this.cfgRef.set(clone(cfg)); else { S.cfgSaved = true; this._local(); } },
+  async saveSess(s) { if (this.mode === 'cloud') await this.col.doc(s.id).set(clone(s)); else this._local(); },
+  async delSess(id) { if (this.mode === 'cloud') await this.col.doc(id).delete(); else this._local(); }
+};
+
+/* ============================ stato ============================ */
+const S = { cfg: null, cfgSaved: false, sessions: [], tab: 'oggi', cur: null, form: null, open: null, edit: null, editEx: null };
+const scheda = id => S.cfg.schede.find(s => s.id === id);
+const sorted = () => S.sessions.slice().sort((a, b) => a.data < b.data ? -1 : a.data > b.data ? 1 : (a.salvato || 0) - (b.salvato || 0));
+
+/* ultima volta e suggerimento: la doppia progressione */
+function last(nome, exceptId) {
+  const ss = sorted();
+  for (let i = ss.length - 1; i >= 0; i--) {
+    if (ss[i].id === exceptId) continue;
+    const e = (ss[i].esercizi || []).find(x => x.nome === nome && x.rip && x.rip.length);
+    if (e) return { ...e, data: ss[i].data };
+  }
+  return null;
+}
+function suggest(ex, l) {
+  if (!l) return { cls: '', txt: 'Primo giorno: trova il carico giusto', kg: null };
+  const lo = Math.min(...l.rip), hi = Math.max(...l.rip);
+  if (ex.unita === 'rip') {
+    if (lo >= ex.max) return { cls: 'up', txt: '↑ Passa alla variante più difficile', kg: null };
+    return { cls: '', txt: `→ Stessa variante, punta a ${Math.max(ex.min, Math.min(ex.max, lo + 1))} rip.`, kg: null };
+  }
+  const kg = l.kg;
+  if (kg == null) return { cls: '', txt: 'Scrivi anche il carico', kg: null };
+  if (lo >= ex.max) { const n = Math.round((kg + (ex.inc || 2.5)) * 100) / 100; return { cls: 'up', txt: `↑ ${fmt(n)} kg × ${ex.min}`, kg: n }; }
+  if (hi < ex.min) return { cls: 'dn', txt: `↓ Troppo pesante: ${fmt(kg)} kg o un po' meno, punta a ${ex.min}`, kg };
+  return { cls: '', txt: `→ ${fmt(kg)} kg × ${Math.max(ex.min, Math.min(ex.max, lo + 1))}`, kg };
+}
+const lastTxt = l => !l ? '—' : `${l.kg != null ? fmt(l.kg) + ' kg · ' : ''}${l.rip.join('-')} rip. (${fdate(l.data)})`;
+const srTxt = e => `${e.serie} × ${e.min === e.max ? e.min : e.min + '-' + e.max}${e.lato ? ' per lato' : ''}${e.rec ? ' · ' + e.rec : ''}`;
+
+/* ============================ ALLENAMENTO ============================ */
+function newForm(id, base) {
+  const sc = scheda(id); const values = {};
+  for (const e of sc.esercizi) {
+    const b = base && (base.esercizi || []).find(x => x.nome === e.nome);
+    const sg = suggest(e, last(e.nome, base && base.id));
+    const r = Array.from({ length: Math.max(e.serie, b ? b.rip.length : 0) }, (_, i) => b && b.rip[i] != null ? String(b.rip[i]) : '');
+    const k = b ? b.kg : sg.kg;
+    values[e.nome] = { kg: k == null ? '' : String(k).replace('.', ','), r };
+  }
+  return { id: base ? base.id : null, salvato: base ? base.salvato : null, scheda: id, data: base ? base.data : today(), note: base ? base.note || '' : '', values };
+}
+function rOggi() {
+  if (!S.cfg.schede.length) return `<p class="empty">Nessuna scheda. Creane una in «Scheda».</p>`;
+  if (!S.cur || !scheda(S.cur)) S.cur = S.cfg.schede[0].id;
+  if (!S.form || S.form.scheda !== S.cur) S.form = newForm(S.cur);
+  const sc = scheda(S.cur), f = S.form;
+  for (const e of sc.esercizi) if (!f.values[e.nome]) f.values[e.nome] = { kg: '', r: Array(e.serie).fill('') };
+  const card = e => {
+    const l = last(e.nome, f.id), sg = suggest(e, l), v = f.values[e.nome] || { kg: '', r: [] };
+    const reps = v.r.map((x, i) => `<label class="f"><span>S${i + 1}</span><input inputmode="numeric" pattern="[0-9]*" data-n="${esc(e.nome)}" data-k="r${i}" value="${esc(x)}" placeholder="${e.min}"></label>`).join('');
+    const kg = e.unita === 'kg' ? `<label class="f"><span>kg</span><input class="kg" inputmode="decimal" data-n="${esc(e.nome)}" data-k="kg" value="${esc(v.kg)}" placeholder="kg"></label>` : '';
+    return `<div class="card ex"><div class="exh"><h3>${esc(e.nome)}</h3><span class="sr">${esc(srTxt(e))}</span></div>
+      <div class="meta">Ultima volta: <b>${esc(lastTxt(l))}</b></div><span class="sug ${sg.cls}">${esc(sg.txt)}</span>
+      <div class="inp ${e.unita === 'kg' ? '' : 'nokg'}" style="--n:${v.r.length}">${kg}${reps}</div>
+      ${e.note ? `<details><summary>Come eseguirlo</summary>${esc(e.note)}</details>` : ''}</div>`;
+  };
+  const pesi = sc.esercizi.filter(e => e.gruppo !== 'addome'), addome = sc.esercizi.filter(e => e.gruppo === 'addome');
+  return `<div class="chips">${S.cfg.schede.map(s => `<button class="chip ${s.id === S.cur ? 'on' : ''}" data-sc="${esc(s.id)}">${esc(s.id)}</button>`).join('')}</div>
+  ${f.id ? `<div class="card" style="border-color:var(--acc)"><b>Stai modificando l'allenamento del ${esc(fdate(f.data))}</b><div class="row" style="margin-top:8px"><button class="btn sm" data-x="annulla">Annulla modifica</button></div></div>` : ''}
+  <div class="sh"><h2>${esc(sc.nome)}</h2><input type="date" id="fdata" value="${esc(f.data)}" aria-label="Data"></div>
+  <p class="note" style="margin:0 6px 4px">Riscaldamento 8': cardio leggero, mobilità rapida, 1-2 serie di avvicinamento.</p>
+  <div class="sec">Pesi</div>${pesi.map(card).join('')}
+  ${addome.length ? `<div class="sec">Addominali in superserie · 45" tra un giro e l'altro</div>${addome.map(card).join('')}` : ''}
+  <div class="sec">Finale</div>
+  <div class="card"><b>Cardio</b><p class="note" style="margin:4px 0 10px">${esc(sc.cardio || '—')}</p><b>Stretching 10'</b><p class="note" style="margin:4px 0 0">La lista è in «Altro».</p></div>
+  <label class="note" style="display:block;margin:12px 4px 4px">Note (facoltative)</label><textarea id="fnote" rows="2" placeholder="Sensazioni, macchina occupata, …">${esc(f.note)}</textarea>`;
+}
+let draftT;
+function saveDraft() { clearTimeout(draftT); draftT = setTimeout(() => lsSet(DRAFT_KEY, S.form), 400); }
+async function saveWorkout() {
+  const f = S.form, sc = scheda(f.scheda); if (!sc) return;
+  const es = [];
+  for (const e of sc.esercizi) {
+    const v = f.values[e.nome]; if (!v) continue;
+    const rip = v.r.map(num).filter(x => x != null);
+    if (!rip.length) continue;
+    es.push({ nome: e.nome, unita: e.unita, kg: e.unita === 'kg' ? num(v.kg) : null, rip });
+  }
+  if (!es.length) { toast('Scrivi le ripetizioni di almeno un esercizio'); return; }
+  const s = { id: f.id || uid(), data: f.data || today(), scheda: f.scheda, esercizi: es, note: f.note || '', salvato: f.salvato || Date.now() };
+  const i = S.sessions.findIndex(x => x.id === s.id);
+  if (i >= 0) S.sessions[i] = s; else S.sessions.push(s);
+  try { await Store.saveSess(s); } catch (e) { toast(e && e.code === 'quota_exceeded' ? 'Archivio pieno: esporta un backup ed elimina vecchi allenamenti' : 'Salvataggio non riuscito, riprova'); return; }
+  try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+  toast(`Salvato: ${es.length} esercizi`); S.form = null; window.scrollTo(0, 0); render();
+}
+
+/* ============================ PROGRESSI ============================ */
+function series(nome) {
+  const out = [];
+  for (const s of sorted()) { const e = (s.esercizi || []).find(x => x.nome === nome); if (!e || !e.rip || !e.rip.length) continue;
+    const val = e.unita === 'rip' ? e.rip.reduce((a, b) => a + b, 0) : e.kg; if (val == null) continue;
+    out.push({ d: s.data, v: val, e }); }
+  return out;
+}
+function chart(pts, W, H, small) {
+  if (pts.length < 2) return '';
+  const vs = pts.map(p => p.v), mn = Math.min(...vs), mx = Math.max(...vs), r = mx - mn || 1, p = small ? 3 : 18;
+  const x = i => p + i * (W - 2 * p) / (pts.length - 1), y = v => H - p - (v - mn) / r * (H - 2 * p);
+  const d = pts.map((q, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(q.v).toFixed(1)}`).join('');
+  let s = `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${small ? 2 : 2.5}" stroke-linejoin="round"/>`;
+  if (!small) { s += pts.map((q, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(q.v).toFixed(1)}" r="4" fill="var(--acc)" stroke="currentColor" stroke-width="1.5"/>`).join('');
+    s += `<text x="${p}" y="12" font-size="12" fill="var(--mut)">${esc(fmt(mx))}</text><text x="${p}" y="${H - 2}" font-size="12" fill="var(--mut)">${esc(fmt(mn))}</text>`; }
+  return `<svg viewBox="0 0 ${W} ${H}" width="${small ? W : ''}" height="${small ? H : ''}" preserveAspectRatio="none" aria-hidden="true">${s}</svg>`;
+}
+function rProg() {
+  const names = []; const seen = new Set();
+  for (const sc of S.cfg.schede) for (const e of sc.esercizi) if (!seen.has(e.nome)) { seen.add(e.nome); names.push({ nome: e.nome, unita: e.unita }); }
+  for (const s of S.sessions) for (const e of s.esercizi || []) if (!seen.has(e.nome)) { seen.add(e.nome); names.push({ nome: e.nome, unita: e.unita }); }
+  const withData = names.map(n => ({ ...n, pts: series(n.nome) })).filter(n => n.pts.length);
+  if (!withData.length) return `<div class="sh"><h2>Progressi</h2></div><p class="empty">Ancora niente da mostrare.<br>Salva il primo allenamento e qui vedrai come crescono carichi e ripetizioni.</p>`;
+  return `<div class="sh"><h2>Progressi</h2></div><p class="note" style="margin:0 6px 10px">Kg per gli esercizi con pesi, ripetizioni totali per quelli a corpo libero. Tocca un esercizio per il dettaglio.</p>
+  <div class="card list">${withData.map(n => {
+    const a = n.pts[0].v, b = n.pts[n.pts.length - 1].v, ch = a ? Math.round((b / a - 1) * 100) : 0, u = n.unita === 'rip' ? ' rip.' : ' kg';
+    const open = S.open === n.nome;
+    return `<button class="it" data-op="${esc(n.nome)}"><span style="flex:1"><b>${esc(n.nome)}</b><br><span class="note">${n.pts.length} ${n.pts.length === 1 ? 'seduta' : 'sedute'}</span></span>
+      <span style="color:var(--mut)">${chart(n.pts.slice(-8), 64, 26, true)}</span>
+      <span style="text-align:right"><span class="big">${esc(fmt(b))}${u}</span><br><span class="d ${ch > 0 ? 'up' : ch < 0 ? 'dn' : ''}" style="font-size:13px;font-weight:700">${ch > 0 ? '+' : ''}${ch}%</span></span></button>
+      ${open ? `<div style="padding:4px 0 12px"><div class="fig" id="fig"></div><table><tr><th>Data</th><th class="n">Kg</th><th>Ripetizioni</th></tr>${n.pts.slice().reverse().map(q => `<tr><td>${esc(fdate(q.d))}</td><td class="n">${esc(q.e.kg == null ? '—' : fmt(q.e.kg))}</td><td>${esc(q.e.rip.join('-'))}</td></tr>`).join('')}</table></div>` : ''}`;
+  }).join('')}</div>`;
+}
+function drawFig() {
+  const el = $('#fig'); if (!el || !S.open) return;
+  const pts = series(S.open);
+  if (pts.length < 2) { el.style.height = 'auto'; el.innerHTML = '<p class="note">Il grafico compare dalla seconda seduta.</p>'; return; }
+  el.innerHTML = chart(pts, el.clientWidth || 300, el.clientHeight || 180, false);
+}
+
+/* ============================ STORICO ============================ */
+function rStor() {
+  const ss = sorted().reverse();
+  if (!ss.length) return `<div class="sh"><h2>Storico</h2></div><p class="empty">Nessun allenamento salvato.</p>`;
+  return `<div class="sh"><h2>Storico</h2><span class="note">${ss.length} allenamenti</span></div>${ss.map(s => {
+    const sc = scheda(s.scheda);
+    return `<div class="card"><div class="exh"><h3 style="font-size:18px">${esc(fdate(s.data))} · ${esc(s.scheda)}</h3><span class="sr">${esc(sc ? sc.nome : '')}</span></div>
+    <table style="margin-top:6px">${(s.esercizi || []).map(e => `<tr><td>${esc(e.nome)}</td><td class="n">${esc(e.kg == null ? '' : fmt(e.kg) + ' kg')}</td><td class="n">${esc(e.rip.join('-'))}</td></tr>`).join('')}</table>
+    ${s.note ? `<p class="note">${esc(s.note)}</p>` : ''}
+    <div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn sm" data-mod="${esc(s.id)}">Modifica</button><button class="btn sm bad" data-del="${esc(s.id)}">Elimina</button></div></div>`;
+  }).join('')}`;
+}
+
+/* ============================ SCHEDA (modifica) ============================ */
+function rSch() {
+  if (!S.edit) S.edit = { cfg: clone(S.cfg), cur: S.cur || (S.cfg.schede[0] && S.cfg.schede[0].id), dirty: false };
+  const E = S.edit, sc = E.cfg.schede.find(s => s.id === E.cur);
+  const chips = `<div class="chips">${E.cfg.schede.map(s => `<button class="chip ${s.id === E.cur ? 'on' : ''}" data-esc="${esc(s.id)}">${esc(s.id)}</button>`).join('')}<button class="chip add" data-x="nuovasc">+ Nuova</button></div>`;
+  const bar = `<div class="card" id="edbar" style="${E.dirty ? 'border-color:var(--acc)' : ''}"><div class="row" style="justify-content:space-between"><span class="note">${E.dirty ? 'Modifiche non ancora salvate' : 'Tocca un esercizio per modificarlo'}</span>
+    <span class="row"><button class="btn sm" data-x="annullaed" ${E.dirty ? '' : 'disabled'}>Annulla</button><button class="btn sm pri" data-x="salvaed" ${E.dirty ? '' : 'disabled'}>Salva</button></span></div></div>`;
+  if (!sc) return `<div class="sh"><h2>Modifica schede</h2></div>${chips}${bar}`;
+  const exEd = (e, i) => `<div class="ed" data-ei="${i}">
+    <label class="w">Nome<input data-ef="nome" value="${esc(e.nome)}"></label>
+    <label>Serie<input inputmode="numeric" data-ef="serie" value="${esc(e.serie)}"></label>
+    <label>Recupero<input data-ef="rec" value="${esc(e.rec)}" placeholder="es. 1'30&quot;"></label>
+    <label>Rip. minime<input inputmode="numeric" data-ef="min" value="${esc(e.min)}"></label>
+    <label>Rip. massime<input inputmode="numeric" data-ef="max" value="${esc(e.max)}"></label>
+    <label>Tipo<select data-ef="unita"><option value="kg" ${e.unita === 'kg' ? 'selected' : ''}>Con carico (kg)</option><option value="rip" ${e.unita === 'rip' ? 'selected' : ''}>Corpo libero</option></select></label>
+    <label>Incremento kg<input inputmode="decimal" data-ef="inc" value="${esc(e.inc == null ? '' : fmt(e.inc))}" ${e.unita === 'rip' ? 'disabled' : ''}></label>
+    <label>Sezione<select data-ef="gruppo"><option value="pesi" ${e.gruppo !== 'addome' ? 'selected' : ''}>Pesi</option><option value="addome" ${e.gruppo === 'addome' ? 'selected' : ''}>Addominali</option></select></label>
+    <label>Ripetizioni per lato<select data-ef="lato"><option value="0">No</option><option value="1" ${e.lato ? 'selected' : ''}>Sì</option></select></label>
+    <label class="w">Come eseguirlo<textarea rows="3" data-ef="note">${esc(e.note)}</textarea></label>
+    <div class="w row" style="justify-content:space-between"><button class="btn sm bad" data-x="delex">Elimina esercizio</button><button class="btn sm" data-x="chiudiex">Fatto</button></div></div>`;
+  return `<div class="sh"><h2>Modifica schede</h2></div>${chips}${bar}
+  <div class="card"><div class="ed"><label class="w">Nome dell'allenamento<input data-sf="nome" value="${esc(sc.nome)}"></label>
+  <label class="w">Cardio finale<textarea rows="2" data-sf="cardio">${esc(sc.cardio)}</textarea></label></div></div>
+  <div class="card">${sc.esercizi.map((e, i) => `<div class="exr"><button class="t" data-oe="${i}" style="background:none;border:0;text-align:left;color:var(--ink);font:inherit;padding:4px 0">${esc(e.nome)}<small>${esc(srTxt(e))}${e.gruppo === 'addome' ? ' · addominali' : ''}</small></button>
+    <button class="ic" data-mv="${i}" data-d="-1" aria-label="Sposta su" ${i ? '' : 'disabled'}>↑</button><button class="ic" data-mv="${i}" data-d="1" aria-label="Sposta giù" ${i < sc.esercizi.length - 1 ? '' : 'disabled'}>↓</button></div>
+    ${S.editEx === i ? exEd(e, i) : ''}`).join('') || '<p class="note">Nessun esercizio.</p>'}
+  <div class="row" style="margin-top:12px"><button class="btn sm" data-x="addex">+ Aggiungi esercizio</button></div></div>
+  <div class="row" style="justify-content:space-between;margin:6px 2px 10px"><button class="btn sm bad" data-x="delsc">Elimina ${esc(sc.id)}</button><button class="btn sm" data-x="reset">Ripristina schede originali</button></div>
+  <p class="note" style="margin:0 6px">Gli allenamenti già salvati non cambiano: se rinomini un esercizio, i suoi progressi ripartono col nuovo nome.</p>`;
+}
+
+/* ============================ COLORE ============================ */
+const COLORI = [['#d4f53c', 'Lime'], ['#4dabf7', 'Azzurro'], ['#20c997', 'Verde acqua'], ['#ff922b', 'Arancio'], ['#fa5252', 'Rosso'], ['#9775fa', 'Viola'], ['#f783ac', 'Rosa'], ['#adb5bd', 'Grigio']];
+function lum(hex) {
+  const n = parseInt(hex.slice(1), 16), c = [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
+  return .2126 * c[0] + .7152 * c[1] + .0722 * c[2];
+}
+function applyTheme() {
+  let c = (S.cfg && S.cfg.tema && S.cfg.tema.acc) || COLORI[0][0];
+  if (!/^#[0-9a-f]{6}$/i.test(c)) c = COLORI[0][0];
+  const L = lum(c), r = document.documentElement.style;
+  r.setProperty('--acc', c);
+  r.setProperty('--accInk', (L + .05) / .059 >= 1.05 / (L + .05) ? '#14181a' : '#ffffff');
+  r.setProperty('--accD', `light-dark(${L > .3 ? `color-mix(in srgb, ${c} 55%, #000)` : c}, ${L < .2 ? `color-mix(in srgb, ${c} 55%, #fff)` : c})`);
+  r.setProperty('--accBg', `light-dark(color-mix(in srgb, ${c} 16%, #fff), color-mix(in srgb, ${c} 16%, #0f1213))`);
+}
+async function setColor(c) { S.cfg.tema = { acc: c }; applyTheme(); render(); await persistCfg(); }
+
+/* ============================ ALTRO ============================ */
+function rAlt() {
+  const rt = (k, t) => `<div class="card"><div class="exh"><h3 style="font-size:19px">${t}</h3><button class="btn sm" data-rt="${k}">${S.rtEdit === k ? 'Fatto' : 'Modifica'}</button></div>
+    ${S.rtEdit === k ? `<p class="note">Una riga per esercizio: nome | quantità | come.</p><textarea rows="12" id="rtta">${esc((S.cfg.routine[k] || []).join('\n'))}</textarea>`
+    : `<ol class="rt" style="padding-left:20px;margin:10px 0 0">${(S.cfg.routine[k] || []).map(l => { const [n, q, c] = l.split('|').map(x => x.trim()); return `<li><b>${esc(n)}${q ? ' · ' + esc(q) : ''}</b><span class="note">${esc(c || '')}</span></li>`; }).join('')}</ol>`}</div>`;
+  const where = Store.mode === 'cloud' ? 'I dati sono salvati nel tuo account Claude: li ritrovi aprendo l\'app da qualsiasi dispositivo.' : Store.mode === 'mem' ? 'Questo browser non permette di salvare: i dati si perdono alla chiusura. Esporta un backup prima di uscire.' : 'I dati sono salvati solo su questo telefono, in questo browser. Esporta un backup ogni tanto.';
+  const cur = ((S.cfg.tema && S.cfg.tema.acc) || COLORI[0][0]).toLowerCase();
+  const lb = lsGet('palestra_ultimo_backup'), giorni = lb ? Math.floor((Date.now() - lb) / 864e5) : null;
+  const colore = `<div class="card"><h3 style="font-size:19px">Colore</h3><p class="note" style="margin:4px 0 10px">Cambia il colore di tasti, selezioni e valori evidenziati. Verde e arancione dei suggerimenti restano fissi.</p>
+    <div class="sw">${COLORI.map(([c, n]) => `<button class="swb ${cur === c ? 'on' : ''}" data-col="${c}" style="--c:${c}" aria-label="${n}"><i></i><span>${n}</span></button>`).join('')}
+    <label class="swb"><input type="color" id="colpick" value="${esc(cur)}"><span>Altro…</span></label></div></div>`;
+  return `<div class="sh"><h2>Altro</h2></div>${colore}${rt('stretching', 'Stretching di fine allenamento')}${rt('mobilita', 'Mobilità del mattino')}
+  <div class="card"><h3 style="font-size:19px">Dati e backup</h3><p class="note">${where}${Store.mode !== 'cloud' ? ` Ultimo backup: <b>${giorni == null ? 'mai' : giorni === 0 ? 'oggi' : giorni === 1 ? 'ieri' : giorni + ' giorni fa'}</b>.` : ''}</p>
+  <div class="row"><button class="btn sm" data-x="expjson">Esporta backup</button><button class="btn sm" data-x="expcsv">Esporta per Excel (CSV)</button>
+  <label class="btn sm" style="display:inline-flex;align-items:center;cursor:pointer">Importa backup<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
+  <div id="expout"></div></div>`;
+}
+
+/* ============================ render ============================ */
+function render() {
+  const v = { oggi: rOggi, prog: rProg, stor: rStor, sch: rSch, alt: rAlt }[S.tab];
+  $('#app').innerHTML = v();
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === S.tab));
+  $('#savebar').hidden = S.tab !== 'oggi' || !S.cfg.schede.length;
+  $('#savebtn').textContent = S.form && S.form.id ? 'Salva modifiche' : 'Salva allenamento';
+  if (S.tab === 'prog') drawFig();
+}
+
+/* ============================ eventi ============================ */
+$('#nav').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (S.tab === 'sch' && b.dataset.t !== 'sch' && S.edit && S.edit.dirty && !(await ask('Hai modifiche alla scheda non salvate. Le scarti?', 'Scarta'))) return;
+  if (b.dataset.t !== 'sch') S.edit = null;
+  S.tab = b.dataset.t; S.rtEdit = null; window.scrollTo(0, 0); render();
+});
+$('#savebtn').addEventListener('click', saveWorkout);
+
+const app = $('#app');
+app.addEventListener('input', e => {
+  const t = e.target;
+  if (S.tab === 'oggi') {
+    if (t.dataset.n != null) { const v = S.form.values[t.dataset.n]; if (!v) return; if (t.dataset.k === 'kg') v.kg = t.value; else v.r[+t.dataset.k.slice(1)] = t.value; saveDraft(); }
+    else if (t.id === 'fnote') { S.form.note = t.value; saveDraft(); }
+  }
+  if (S.tab === 'sch' && S.edit) {
+    const sc = S.edit.cfg.schede.find(s => s.id === S.edit.cur);
+    if (t.dataset.sf) { sc[t.dataset.sf] = t.value; markDirty(); }
+    if (t.dataset.ef) { const ex = sc.esercizi[+t.closest('[data-ei]').dataset.ei], k = t.dataset.ef;
+      if (['serie', 'min', 'max'].includes(k)) { const n = parseInt(t.value, 10); if (n > 0) ex[k] = Math.min(n, k === 'serie' ? 8 : 100); }
+      else if (k === 'inc') ex.inc = num(t.value);
+      else if (k === 'lato') ex.lato = t.value === '1';
+      else ex[k] = t.value;
+      markDirty(k === 'unita'); }
+  }
+});
+app.addEventListener('change', async e => {
+  const t = e.target;
+  if (t.id === 'fdata') { S.form.data = t.value || today(); saveDraft(); }
+  if (t.id === 'rtta') { S.cfg.routine[S.rtEdit] = t.value.split('\n').map(x => x.trim()).filter(Boolean); await persistCfg(); }
+  if (t.id === 'imp' && t.files[0]) importFile(t.files[0]);
+  if (t.id === 'colpick') await setColor(t.value.toLowerCase());
+});
+function markDirty(rerender) {
+  const was = S.edit.dirty; S.edit.dirty = true;
+  if (rerender) { const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  if (!was) { const bar = $('#edbar'); if (bar) { bar.style.borderColor = 'var(--acc)'; bar.querySelector('.note').textContent = 'Modifiche non ancora salvate'; bar.querySelectorAll('button').forEach(b => b.disabled = false); } }
+}
+async function persistCfg() {
+  try { await Store.saveCfg(S.cfg); toast('Salvato'); } catch (e) { toast('Salvataggio non riuscito, riprova'); }
+}
+
+app.addEventListener('click', async e => {
+  const b = e.target.closest('button,[data-op]'); if (!b) return;
+  const d = b.dataset;
+  if (d.sc) { if (S.form && S.form.id) return toast('Prima salva o annulla la modifica'); S.cur = d.sc; S.form = null; render(); return; }
+  if (d.op != null) { S.open = S.open === d.op ? null : d.op; render(); return; }
+  if (d.mod) { const s = S.sessions.find(x => x.id === d.mod); if (!s || !scheda(s.scheda)) return toast('La scheda di questo allenamento non esiste più');
+    S.cur = s.scheda; S.form = newForm(s.scheda, s); S.tab = 'oggi'; window.scrollTo(0, 0); render(); return; }
+  if (d.del) { if (!(await ask('Eliminare questo allenamento? Non si può annullare.', 'Elimina'))) return;
+    S.sessions = S.sessions.filter(x => x.id !== d.del); try { await Store.delSess(d.del); toast('Eliminato'); } catch (er) { toast('Non riuscito, riprova'); } render(); return; }
+  if (d.col) { await setColor(d.col); return; }
+  if (d.rt) { S.rtEdit = S.rtEdit === d.rt ? null : d.rt; render(); return; }
+  if (d.esc) { S.edit.cur = d.esc; S.editEx = null; render(); return; }
+  if (d.oe != null) { S.editEx = S.editEx === +d.oe ? null : +d.oe; render(); return; }
+  if (d.mv != null) { const sc = S.edit.cfg.schede.find(s => s.id === S.edit.cur), i = +d.mv, j = i + +d.d; [sc.esercizi[i], sc.esercizi[j]] = [sc.esercizi[j], sc.esercizi[i]]; if (S.editEx === i) S.editEx = j; else if (S.editEx === j) S.editEx = i; S.edit.dirty = true; render(); return; }
+  const x = d.x; if (!x) return;
+  if (x === 'annulla') { S.form = null; render(); return; }
+  if (x === 'expjson') return exportFile('backup-palestra-' + today() + '.json', JSON.stringify({ app: 'palestra', v: 1, cfg: S.cfg, sessions: S.sessions }, null, 1), 'application/json');
+  if (x === 'expcsv') {
+    const rows = [['data', 'allenamento', 'esercizio', 'kg', 's1', 's2', 's3', 's4', 'note']];
+    for (const s of sorted()) for (const e2 of s.esercizi || []) rows.push([fdate(s.data), s.scheda, e2.nome, e2.kg == null ? '' : fmt(e2.kg), ...[0, 1, 2, 3].map(i => e2.rip[i] ?? ''), s.note || '']);
+    return exportFile('allenamenti-' + today() + '.csv', '﻿' + rows.map(r => r.map(c => /[;"\n]/.test(String(c)) ? '"' + String(c).replace(/"/g, '""') + '"' : c).join(';')).join('\n'), 'text/csv');
+  }
+  if (x === 'copyexp') { const ta = $('#exta'); try { await navigator.clipboard.writeText(ta.value); toast('Copiato'); } catch (er) { ta.select(); toast('Selezionato: usa Copia'); } return; }
+  // --- editor
+  const E = S.edit; if (!E) return;
+  const sc = E.cfg.schede.find(s => s.id === E.cur);
+  if (x === 'addex') { sc.esercizi.push({ nome: 'Nuovo esercizio', serie: 3, min: 10, max: 12, lato: false, rec: "1'30\"", unita: 'kg', inc: 2.5, gruppo: 'pesi', note: '' }); S.editEx = sc.esercizi.length - 1; E.dirty = true; render(); return; }
+  if (x === 'chiudiex') { S.editEx = null; render(); return; }
+  if (x === 'delex') { if (!(await ask(`Eliminare «${sc.esercizi[S.editEx].nome}» dalla scheda ${sc.id}?`, 'Elimina'))) return; sc.esercizi.splice(S.editEx, 1); S.editEx = null; E.dirty = true; render(); return; }
+  if (x === 'nuovasc') { let n = 1; while (E.cfg.schede.some(s => s.id === 'N' + n)) n++; const id = 'N' + n;
+    E.cfg.schede.push({ id, nome: 'Nuovo allenamento', cardio: '', esercizi: [] }); E.cur = id; S.editEx = null; E.dirty = true; render(); return; }
+  if (x === 'delsc') { if (!(await ask(`Eliminare l'allenamento ${sc.id}? Gli allenamenti già salvati restano nello storico.`, 'Elimina'))) return;
+    E.cfg.schede = E.cfg.schede.filter(s => s !== sc); E.cur = E.cfg.schede[0] && E.cfg.schede[0].id; E.dirty = true; render(); return; }
+  if (x === 'reset') { if (!(await ask('Ripristinare le schede originali? Le tue modifiche alle schede si perdono (lo storico resta).', 'Ripristina'))) return;
+    const routine = E.cfg.routine, tema = E.cfg.tema; E.cfg = clone(DEFAULT_CFG); E.cfg.routine = routine; if (tema) E.cfg.tema = tema; E.cur = E.cfg.schede[0].id; S.editEx = null; E.dirty = true; render(); return; }
+  if (x === 'annullaed') { S.edit = null; S.editEx = null; render(); return; }
+  if (x === 'salvaed') {
+    for (const s of E.cfg.schede) { const names = s.esercizi.map(q => q.nome.trim()); if (names.some(n => !n)) return toast(`In ${s.id} c'è un esercizio senza nome`);
+      if (new Set(names).size !== names.length) return toast(`In ${s.id} ci sono due esercizi con lo stesso nome`);
+      for (const q of s.esercizi) { q.nome = q.nome.trim(); if (q.min > q.max) [q.min, q.max] = [q.max, q.min]; if (q.unita === 'rip') q.inc = null; } }
+    S.cfg = E.cfg; S.edit = null; S.editEx = null; S.form = null; if (!scheda(S.cur)) S.cur = null;
+    await persistCfg(); render(); return;
+  }
+});
+
+/* ============================ backup ============================ */
+async function exportFile(name, text, mime) {
+  try {
+    const file = new File([text], name, { type: mime });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); markBackup(name); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: mime })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); markBackup(name); toast('File scaricato'); return; } catch (e) {}
+  showCopy(text);
+}
+function markBackup(name) { if (name.endsWith('.json')) lsSet('palestra_ultimo_backup', Date.now()); }
+function showCopy(text) {
+  $('#expout').innerHTML = `<p class="note">Non riesco a scaricare il file qui: copia il testo e incollalo in una nota o in un file.</p><textarea id="exta" rows="6" readonly></textarea><button class="btn sm" data-x="copyexp" style="margin-top:8px">Copia</button>`;
+  $('#exta').value = text;
+}
+async function importFile(file) {
+  let data; try { data = JSON.parse(await file.text()); } catch (e) { return toast('File non valido'); }
+  if (!data || data.app !== 'palestra' || !data.cfg || !Array.isArray(data.cfg.schede)) return toast('Questo non è un backup dell\'app');
+  const nuovi = (data.sessions || []).filter(s => s && s.id && !S.sessions.some(x => x.id === s.id));
+  if (!(await ask(`Importare le schede del backup e ${nuovi.length} allenamenti nuovi? Le schede attuali vengono sostituite.`, 'Importa', false))) return;
+  S.cfg = data.cfg; if (!S.cfg.routine) S.cfg.routine = clone(DEFAULT_CFG.routine); applyTheme();
+  try { await Store.saveCfg(S.cfg); for (const s of nuovi) { S.sessions.push(s); await Store.saveSess(s); } toast('Backup importato'); }
+  catch (e) { toast('Importazione interrotta, riprova'); }
+  S.form = null; S.cur = null; render();
+}
+
+/* ============================ avvio ============================ */
+(async () => {
+  const d = await Store.init();
+  S.cfg = d.cfg && Array.isArray(d.cfg.schede) ? d.cfg : clone(DEFAULT_CFG);
+  S.cfgSaved = !!d.cfg;
+  if (!S.cfg.routine) S.cfg.routine = clone(DEFAULT_CFG.routine);
+  S.sessions = Array.isArray(d.sessions) ? d.sessions : [];
+  applyTheme();
+  // funziona offline e chiede a iOS di non cancellare i dati
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  const dr = lsGet(DRAFT_KEY);
+  if (dr && dr.scheda && scheda(dr.scheda) && dr.values) { S.cur = dr.scheda; S.form = dr; }
+  $('#mode').classList.toggle('ok', Store.mode === 'cloud');
+  $('#mode').textContent = Store.mode === 'cloud' ? 'Salvato nel tuo account' : Store.mode === 'mem' ? 'Non salvato' : 'Salvato sul telefono';
+  render();
+})();
+}
+</script>
+</body>
+</html>
