@@ -105,12 +105,34 @@ h1,h2,h3{overflow-wrap:anywhere}
 .swb i{width:30px;height:30px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
 .swb.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--c) inset}
 .swb input[type=color]{width:30px;height:30px;padding:0;border:0;border-radius:50%;background:none}
+
+/* --- iPhone: più spazio sotto la notch e niente barra nera sulle pagine corte --- */
+html{background:var(--bg);min-height:100%}
+body{padding-top:calc(env(safe-area-inset-top) + 14px);min-height:calc(100vh + 1px);min-height:calc(100lvh + 1px)}
+/* --- timer di recupero --- */
+.tbtn{display:inline-flex;align-items:center;gap:4px;margin:5px 0 0 6px;height:26px;padding:0 9px;border-radius:6px;border:1px solid var(--accD);color:var(--accD);background:var(--accBg);font:700 13px -apple-system,BlinkMacSystemFont,sans-serif;font-variant-numeric:tabular-nums;vertical-align:top;cursor:pointer}
+.tbtn svg{width:14px;height:14px;flex:none}
+.pres{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 4px 2px}
+.pres .tbtn{margin:0;height:36px;padding:0 12px;font-size:14px}
+#timer{position:fixed;left:12px;right:12px;bottom:calc(140px + env(safe-area-inset-bottom));max-width:656px;margin:auto;z-index:7;background:var(--ink);color:var(--bg);border-radius:16px;padding:10px 12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.3);overflow:hidden}
+body.nosave #timer{bottom:calc(74px + env(safe-area-inset-bottom))}
+#timer .tt{display:flex;align-items:center;gap:8px}
+#timer .tn{font-size:14px;opacity:.8;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#timer .tv{font:800 34px/1.1 -apple-system,BlinkMacSystemFont,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin-top:2px}
+#timer button{height:40px;min-width:50px;border-radius:10px;border:0;background:rgba(127,127,127,.28);color:inherit;font:700 15px -apple-system,BlinkMacSystemFont,sans-serif}
+#timer .bar{position:absolute;left:0;bottom:0;height:5px;background:var(--acc);transition:width .25s linear}
+#timer.done{background:var(--acc);color:var(--accInk);animation:pulse .8s ease-in-out 4}
+#timer.done .bar{display:none}
+@keyframes pulse{50%{transform:scale(1.03)}}
+body.timing{padding-bottom:calc(240px + env(safe-area-inset-bottom))}
+@media (prefers-reduced-motion:reduce){#timer.done{animation:none}}
 </style>
 </head>
 <body>
 <header><h1>Palestra</h1><span class="pill" id="mode">Caricamento…</span></header>
 <main id="app"><p class="empty">Caricamento…</p></main>
 <div class="save" id="savebar" hidden><button class="btn pri" id="savebtn">Salva allenamento</button></div>
+<div id="timer" hidden></div>
 <nav id="nav">
  <button data-t="oggi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/></svg>Allenamento</button>
  <button data-t="prog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19h18M5 15l4-4 4 3 6-7"/></svg>Progressi</button>
@@ -904,7 +926,8 @@ function rOggi() {
     const l = last(e.nome, f.id), sg = suggest(e, l), v = f.values[e.nome] || { kg: '', r: [] };
     const reps = v.r.map((x, i) => `<label class="f"><span>S${i + 1}</span><input inputmode="numeric" pattern="[0-9]*" data-n="${esc(e.nome)}" data-k="r${i}" value="${esc(x)}" placeholder="${e.min}"></label>`).join('');
     const kg = e.unita === 'kg' ? `<label class="f"><span>kg</span><input class="kg" inputmode="decimal" data-n="${esc(e.nome)}" data-k="kg" value="${esc(v.kg)}" placeholder="kg"></label>` : '';
-    return `<div class="card ex"><div class="exh"><h3>${esc(e.nome)}</h3><span class="sr">${esc(srTxt(e))}</span></div>
+    const rs = secRec(e.rec);
+    return `<div class="card ex"><div class="exh"><h3>${esc(e.nome)}</h3><span class="sr">${esc(srTxt(e))}</span>${rs ? `<button class="tbtn" data-tm="${rs}" data-tn="${esc(e.nome)}" aria-label="Avvia recupero di ${mmss(rs)}">${CLOCK}${mmss(rs)}</button>` : ''}</div>
       <div class="meta">Ultima volta: <b>${esc(lastTxt(l))}</b></div><span class="sug ${sg.cls}">${esc(sg.txt)}</span>
       <div class="inp ${e.unita === 'kg' ? '' : 'nokg'}" style="--n:${v.r.length}">${kg}${reps}</div>
       ${e.note ? `<details><summary>Come eseguirlo</summary>${esc(e.note)}</details>` : ''}</div>`;
@@ -914,6 +937,7 @@ function rOggi() {
   ${f.id ? `<div class="card" style="border-color:var(--acc)"><b>Stai modificando l'allenamento del ${esc(fdate(f.data))}</b><div class="row" style="margin-top:8px"><button class="btn sm" data-x="annulla">Annulla modifica</button></div></div>` : ''}
   <div class="sh"><h2>${esc(sc.nome)}</h2><input type="date" id="fdata" value="${esc(f.data)}" aria-label="Data"></div>
   <p class="note" style="margin:0 6px 4px">Riscaldamento 8': cardio leggero, mobilità rapida, 1-2 serie di avvicinamento.</p>
+  <div class="pres"><span class="note">Timer:</span>${[45, 60, 90, 120, 180].map(t => `<button class="tbtn" data-tm="${t}" data-tn="Recupero">${mmss(t)}</button>`).join('')}</div>
   <div class="sec">Pesi</div>${pesi.map(card).join('')}
   ${addome.length ? `<div class="sec">Addominali in superserie · 45" tra un giro e l'altro</div>${addome.map(card).join('')}` : ''}
   <div class="sec">Finale</div>
@@ -1060,12 +1084,78 @@ function rAlt() {
   <div id="expout"></div></div>`;
 }
 
+/* ============================ TIMER ============================ */
+const CLOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>';
+const secRec = r => { if (!r) return 0; const m = /(\d+)\s*'/.exec(r), x = /(\d+)\s*"/.exec(r); return (m ? +m[1] * 60 : 0) + (x ? +x[1] : 0); };
+const mmss = t => `${Math.floor(t / 60)}:${pad(t % 60)}`;
+const TIMER_KEY = 'palestra_timer_v1';
+const T = { end: 0, dur: 0, nome: '', iv: null, lock: null, ac: null, doneAt: 0 };
+function audioOn() {   // va chiamato da un tocco: iOS sblocca l'audio solo così
+  try { if (!T.ac) { const C = window.AudioContext || window.webkitAudioContext; if (C) T.ac = new C(); } if (T.ac && T.ac.state === 'suspended') T.ac.resume(); } catch (e) {}
+}
+function beep() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'transient'; } catch (e) {}
+  const ac = T.ac; if (!ac) return;
+  try { [0, .35, .7].forEach(o => { const os = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + o;
+    os.frequency.value = 880; os.connect(g); g.connect(ac.destination);
+    g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.5, t0 + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + .25);
+    os.start(t0); os.stop(t0 + .3); }); } catch (e) {}
+}
+function buzz() {
+  if (navigator.vibrate) { navigator.vibrate([300, 150, 300, 150, 300]); return; }
+  // iPhone: Safari non ha la vibrazione; un interruttore nascosto produce il tocco aptico (iOS 18+)
+  try { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', '');
+    l.appendChild(i); l.style.display = 'none'; document.body.appendChild(l);
+    let n = 0; const go = () => { l.click(); if (++n < 8) setTimeout(go, 160); else l.remove(); }; go(); } catch (e) {}
+}
+async function wake(on) {   // tiene lo schermo acceso durante il recupero
+  try { if (on && 'wakeLock' in navigator && !T.lock) { T.lock = await navigator.wakeLock.request('screen'); T.lock.addEventListener('release', () => { T.lock = null; }); }
+    if (!on && T.lock) { await T.lock.release(); T.lock = null; } } catch (e) {}
+}
+function buildTimer() {
+  const el = $('#timer'); el.className = ''; el.hidden = false; document.body.classList.add('timing');
+  el.innerHTML = `<div class="tt"><span class="tn"></span><button data-tx="-15" aria-label="Togli 15 secondi">−15</button><button data-tx="15" aria-label="Aggiungi 15 secondi">+15</button><button data-tx="stop" aria-label="Chiudi timer">✕</button></div><div class="tv"></div><div class="bar"></div>`;
+  el.querySelector('.tn').textContent = T.nome;
+}
+function startTimer(sec, nome) {
+  audioOn(); T.dur = sec; T.end = Date.now() + sec * 1000; T.nome = nome || 'Recupero'; T.doneAt = 0;
+  lsSet(TIMER_KEY, { end: T.end, dur: T.dur, nome: T.nome }); buildTimer(); wake(true);
+  clearInterval(T.iv); T.iv = setInterval(tick, 250); tick();
+}
+function stopTimer() {
+  clearInterval(T.iv); T.iv = null; T.end = 0; T.doneAt = 0;
+  try { localStorage.removeItem(TIMER_KEY); } catch (e) {}
+  wake(false); const el = $('#timer'); el.hidden = true; el.className = ''; el.innerHTML = ''; document.body.classList.remove('timing');
+}
+function addTime(d) {
+  if (!T.end || T.doneAt) return;
+  T.end = Math.max(Date.now() + 1000, T.end + d * 1000); T.dur = Math.max(1, T.dur + d);
+  lsSet(TIMER_KEY, { end: T.end, dur: T.dur, nome: T.nome }); tick();
+}
+function tick() {
+  const el = $('#timer'); if (!T.end || el.hidden) return;
+  const left = Math.max(0, Math.ceil((T.end - Date.now()) / 1000));
+  if (left === 0 && !T.doneAt) {
+    T.doneAt = Date.now(); buzz(); beep(); wake(false);
+    try { localStorage.removeItem(TIMER_KEY); } catch (e) {}
+    el.className = 'done'; el.querySelector('.tn').textContent = 'Recupero finito · ' + T.nome;
+    el.querySelectorAll('[data-tx="-15"],[data-tx="15"]').forEach(b => b.remove());
+    el.querySelector('[data-tx="stop"]').textContent = 'OK';
+  }
+  el.querySelector('.tv').textContent = T.doneAt ? 'Via, prossima serie!' : mmss(left);
+  el.querySelector('.bar').style.width = (T.doneAt ? 100 : Math.min(100, (1 - left / T.dur) * 100)) + '%';
+  if (T.doneAt && Date.now() - T.doneAt > 10000) stopTimer();
+}
+$('#timer').addEventListener('click', e => { const b = e.target.closest('[data-tx]'); if (!b) return; if (b.dataset.tx === 'stop') stopTimer(); else addTime(+b.dataset.tx); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && T.end) { if (!T.doneAt) wake(true); tick(); } });
+
 /* ============================ render ============================ */
 function render() {
   const v = { oggi: rOggi, prog: rProg, stor: rStor, sch: rSch, alt: rAlt }[S.tab];
   $('#app').innerHTML = v();
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === S.tab));
   $('#savebar').hidden = S.tab !== 'oggi' || !S.cfg.schede.length;
+  document.body.classList.toggle('nosave', $('#savebar').hidden);
   $('#savebtn').textContent = S.form && S.form.id ? 'Salva modifiche' : 'Salva allenamento';
   if (S.tab === 'prog') drawFig();
 }
@@ -1116,6 +1206,7 @@ async function persistCfg() {
 app.addEventListener('click', async e => {
   const b = e.target.closest('button,[data-op]'); if (!b) return;
   const d = b.dataset;
+  if (d.tm) { startTimer(+d.tm, d.tn); return; }
   if (d.sc) { if (S.form && S.form.id) return toast('Prima salva o annulla la modifica'); S.cur = d.sc; S.form = null; render(); return; }
   if (d.op != null) { S.open = S.open === d.op ? null : d.op; render(); return; }
   if (d.mod) { const s = S.sessions.find(x => x.id === d.mod); if (!s || !scheda(s.scheda)) return toast('La scheda di questo allenamento non esiste più');
@@ -1191,6 +1282,8 @@ async function importFile(file) {
   if (!S.cfg.routine) S.cfg.routine = clone(DEFAULT_CFG.routine);
   S.sessions = Array.isArray(d.sessions) ? d.sessions : [];
   applyTheme();
+  const tm = lsGet(TIMER_KEY);
+  if (tm && tm.end > Date.now()) { T.end = tm.end; T.dur = tm.dur; T.nome = tm.nome; buildTimer(); T.iv = setInterval(tick, 250); tick(); }
   // funziona offline e chiede a iOS di non cancellare i dati
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
