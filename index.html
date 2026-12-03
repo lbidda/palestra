@@ -108,6 +108,7 @@ h1,h2,h3{overflow-wrap:anywhere}
 
 /* --- iPhone: più spazio sotto la notch e niente barra nera sulle pagine corte --- */
 html{background:var(--bg);min-height:100%}
+*{touch-action:manipulation}
 body{padding-top:calc(env(safe-area-inset-top) + 14px);min-height:calc(100vh + 1px);min-height:calc(100lvh + 1px)}
 /* --- timer di recupero --- */
 .tbtn{display:inline-flex;align-items:center;gap:4px;margin:0;flex:none;height:26px;padding:0 9px;border-radius:6px;border:1px solid var(--accD);color:var(--accD);background:var(--accBg);font:700 13px -apple-system,BlinkMacSystemFont,sans-serif;font-variant-numeric:tabular-nums;vertical-align:top;cursor:pointer}
@@ -1081,7 +1082,14 @@ function rAlt() {
   const colore = `<div class="card"><h3 style="font-size:19px">Colore</h3><p class="note" style="margin:4px 0 10px">Cambia il colore di tasti, selezioni e valori evidenziati. Verde e arancione dei suggerimenti restano fissi.</p>
     <div class="sw">${COLORI.map(([c, n]) => `<button class="swb ${cur === c ? 'on' : ''}" data-col="${c}" style="--c:${c}" aria-label="${n}"><i></i><span>${n}</span></button>`).join('')}
     <label class="swb"><input type="color" id="colpick" value="${esc(cur)}"><span>Altro…</span></label></div></div>`;
-  return `<div class="sh"><h2>Altro</h2></div>${colore}${rt('stretching', 'Stretching di fine allenamento')}${rt('mobilita', 'Mobilità del mattino')}
+  const perm = canNotify() ? Notification.permission : null;
+  const avviso = `<div class="card"><h3 style="font-size:19px">Avviso del timer</h3><p class="note" style="margin:4px 0 10px">${
+    perm === null ? 'Su iPhone le app web non possono vibrare da sole: l\'unico modo è una notifica. Le notifiche funzionano solo se apri l\'app dall\'icona sulla schermata Home.'
+    : perm === 'granted' ? 'Notifiche attive: quando il recupero finisce arriva una notifica, con il suono o la vibrazione impostati in Impostazioni → Notifiche → Palestra. L\'app deve essere aperta.'
+    : perm === 'denied' ? 'Le notifiche sono bloccate. Per attivarle: Impostazioni → Notifiche → Palestra → Consenti notifiche.'
+    : 'Su iPhone le app web non possono vibrare da sole: l\'unico modo è una notifica di sistema. Attivala e prova con un timer breve.'}</p>${
+    perm === 'default' ? '<button class="btn sm pri" data-x="notif">Attiva notifiche</button>' : perm === 'granted' ? '<button class="btn sm" data-x="provanotif">Prova (5 secondi)</button>' : ''}</div>`;
+  return `<div class="sh"><h2>Altro</h2></div>${colore}${avviso}${rt('stretching', 'Stretching di fine allenamento')}${rt('mobilita', 'Mobilità del mattino')}
   <div class="card"><h3 style="font-size:19px">Dati e backup</h3><p class="note">${where}${Store.mode !== 'cloud' ? ` Ultimo backup: <b>${giorni == null ? 'mai' : giorni === 0 ? 'oggi' : giorni === 1 ? 'ieri' : giorni + ' giorni fa'}</b>.` : ''}</p>
   <div class="row"><button class="btn sm" data-x="expjson">Esporta backup</button><button class="btn sm" data-x="expcsv">Esporta per Excel (CSV)</button>
   <label class="btn sm" style="display:inline-flex;align-items:center;cursor:pointer">Importa backup<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
@@ -1106,12 +1114,16 @@ function beep() {
     g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.5, t0 + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + .25);
     os.start(t0); os.stop(t0 + .3); }); } catch (e) {}
 }
-function buzz() {
-  if (navigator.vibrate) { navigator.vibrate([300, 150, 300, 150, 300]); return; }
-  // iPhone: Safari non ha la vibrazione; un interruttore nascosto produce il tocco aptico (iOS 18+)
-  try { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', '');
-    l.appendChild(i); l.style.display = 'none'; document.body.appendChild(l);
-    let n = 0; const go = () => { l.click(); if (++n < 8) setTimeout(go, 160); else l.remove(); }; go(); } catch (e) {}
+function buzz() { if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]); }   // Android; iPhone non lo supporta
+// iPhone: l'unico modo per far vibrare è una notifica di sistema (solo app aperta dall'icona sulla Home)
+const canNotify = () => 'Notification' in window && 'serviceWorker' in navigator;
+async function notify() {
+  try {
+    if (!canNotify() || Notification.permission !== 'granted') return;
+    const reg = await navigator.serviceWorker.getRegistration();
+    const opt = { body: 'Via, prossima serie! · ' + T.nome, tag: 'timer', renotify: true, silent: false, icon: 'icon-192.png', vibrate: [300, 150, 300] };
+    if (reg) await reg.showNotification('Recupero finito', opt); else new Notification('Recupero finito', opt);
+  } catch (e) {}
 }
 async function wake(on) {   // tiene lo schermo acceso durante il recupero
   try { if (on && 'wakeLock' in navigator && !T.lock) { T.lock = await navigator.wakeLock.request('screen'); T.lock.addEventListener('release', () => { T.lock = null; }); }
@@ -1141,7 +1153,7 @@ function tick() {
   const el = $('#timer'); if (!T.end || el.hidden) return;
   const left = Math.max(0, Math.ceil((T.end - Date.now()) / 1000));
   if (left === 0 && !T.doneAt) {
-    T.doneAt = Date.now(); buzz(); beep(); wake(false);
+    T.doneAt = Date.now(); buzz(); notify(); beep(); wake(false);
     try { localStorage.removeItem(TIMER_KEY); } catch (e) {}
     el.className = 'done'; el.querySelector('.tn').textContent = 'Recupero finito · ' + T.nome;
     el.querySelectorAll('[data-tx="-15"],[data-tx="15"]').forEach(b => b.remove());
@@ -1226,6 +1238,8 @@ app.addEventListener('click', async e => {
   if (d.mv != null) { const sc = S.edit.cfg.schede.find(s => s.id === S.edit.cur), i = +d.mv, j = i + +d.d; [sc.esercizi[i], sc.esercizi[j]] = [sc.esercizi[j], sc.esercizi[i]]; if (S.editEx === i) S.editEx = j; else if (S.editEx === j) S.editEx = i; S.edit.dirty = true; render(); return; }
   const x = d.x; if (!x) return;
   if (x === 'annulla') { S.form = null; render(); return; }
+  if (x === 'notif') { try { await Notification.requestPermission(); } catch (er) {} render(); return; }
+  if (x === 'provanotif') { startTimer(5, 'Prova avviso'); return; }
   if (x === 'expjson') return exportFile('backup-palestra-' + today() + '.json', JSON.stringify({ app: 'palestra', v: 1, cfg: S.cfg, sessions: S.sessions }, null, 1), 'application/json');
   if (x === 'expcsv') {
     const rows = [['data', 'allenamento', 'esercizio', 'kg', 's1', 's2', 's3', 's4', 'note']];
