@@ -131,6 +131,21 @@ body.nosave #timer{bottom:calc(74px + env(safe-area-inset-bottom))}
 @keyframes pulse{50%{transform:scale(1.03)}}
 body.timing{padding-bottom:calc(240px + env(safe-area-inset-bottom))}
 @media (prefers-reduced-motion:reduce){#timer.done{animation:none}}
+/* --- riscaldamento e recupero in minuti/secondi --- */
+details.risc{margin:0 0 10px;color:var(--ink);font-size:15px}
+.risc summary{display:flex;justify-content:space-between;align-items:baseline;gap:10px;list-style:none;min-height:24px}
+.risc summary::-webkit-details-marker{display:none}
+.risc summary::after{content:"›";font-weight:700;color:var(--mut);transform:rotate(90deg);transition:transform .2s}
+.risc:not([open]) summary::after{transform:none}
+.risc summary .note{flex:1;text-align:right;font-size:13px}
+.risc ul{list-style:none;margin:8px 0 0;padding:0}
+.risc li{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.risc li small{display:block;color:var(--mut);font-size:13px;margin-top:1px}
+.risc li b{flex:0 1 42%;text-align:right;font-size:14px;color:var(--accD)}
+.mmss{display:flex;align-items:center;gap:6px}
+.mmss input{width:72px;flex:none;text-align:center;padding:10px 4px}
+.mmss i{font-style:normal;font-size:13px;color:var(--mut)}
+.ed label>span:not(.mmss){font-size:12px}
 </style>
 </head>
 <body>
@@ -810,6 +825,75 @@ const DEFAULT_CFG = {
   }
  ]
 };
+/* Riscaldamento di ogni allenamento: una riga per esercizio, «nome | quantità | nota».
+   Si modifica anche dall'app (Scheda → Riscaldamento). */
+const DEFAULT_RISC = {
+ "1A": [
+  "Ride o vogatore leggero | 5' | sforzo 3-4 su 10, solo per scaldarsi",
+  "Cerchi con le braccia | 10 avanti + 10 indietro",
+  "Rotazioni del busto in piedi | 10 per lato",
+  "Squat a corpo libero lenti | 10 | scendi in 3 secondi",
+  "Affondi indietro alternati | 5 per lato",
+  "Piegamenti con le mani su una panca | 10",
+  "Face pull leggero al cavo | 15 | attiva le spalle prima della spinta",
+  "Leg press: serie di avvicinamento | 10 al 40% · 6 al 70%",
+  "Chest press: serie di avvicinamento | 8 al 50%"
+ ],
+ "1B": [
+  "Vogatore leggero | 5' | sforzo 3-4 su 10",
+  "Cat-cow | 8 lente",
+  "Good morning a corpo libero | 10 | mani dietro la testa, bacino indietro",
+  "Glute bridge a terra | 12 | 2\" di tenuta in alto",
+  "Pass-through con bastone o elastico | 10 | braccia tese da davanti a dietro",
+  "Pulley braccia tese leggero | 12",
+  "Hip thrust: serie di avvicinamento | 10 al 40% · 6 al 70%",
+  "Shoulder press: serie di avvicinamento | 8 al 50%"
+ ],
+ "1C": [
+  "Tapis roulant in salita | 5' | pendenza 6-8%, passo tranquillo",
+  "World's greatest stretch | 3 per lato",
+  "Squat profondo tenuto | 30\" | tieniti a qualcosa se serve",
+  "Affondi laterali | 6 per lato",
+  "Cerchi con le braccia | 10 avanti + 10 indietro",
+  "Face pull leggero al cavo | 15",
+  "Hack squat: serie di avvicinamento | 10 al 40% · 6 al 70%",
+  "Chest press inclinata: serie di avvicinamento | 8 al 50%"
+ ],
+ "2A": [
+  "Ride leggero | 5' | sforzo 3-4 su 10",
+  "Ginocchio al muro (caviglia) | 8 per lato",
+  "Squat a corpo libero lenti | 10",
+  "Affondi indietro alternati | 6 per lato",
+  "Piegamenti | 8-10",
+  "Cerchi con le braccia | 10 avanti + 10 indietro",
+  "Squat al multipower: serie di avvicinamento | solo bilanciere ×10 · 50% ×6 · 75% ×3",
+  "Panca al multipower: serie di avvicinamento | 50% ×8 · 75% ×3"
+ ],
+ "2B": [
+  "Vogatore leggero | 5' | sforzo 3-4 su 10",
+  "Cat-cow | 8 lente",
+  "Good morning a corpo libero | 10",
+  "Glute bridge a terra | 12 | 2\" di tenuta in alto",
+  "Pass-through con bastone o elastico | 10",
+  "Appeso alla sbarra | 20\" | spalle rilassate",
+  "Stacco rumeno al multipower: serie di avvicinamento | solo bilanciere ×10 · 50% ×6 · 75% ×3",
+  "Military press: serie di avvicinamento | 50% ×8"
+ ],
+ "2C": [
+  "Tapis roulant in salita | 5' | pendenza 6-8%, passo tranquillo",
+  "World's greatest stretch | 3 per lato",
+  "Affondi laterali | 6 per lato",
+  "Slanci laterali della gamba in piedi | 12 per lato | tieniti a qualcosa",
+  "Piegamenti solo con le scapole | 10 | braccia tese, avvicina e allontana le scapole",
+  "Face pull leggero al cavo | 15",
+  "Leg press: serie di avvicinamento | 10 al 40% · 6 al 70%",
+  "Dip assistiti: serie di avvicinamento | 8 con molto contrappeso"
+ ]
+};
+const RISC_BASE = ["Cardio leggero | 5' | sforzo 3-4 su 10", "Mobilità: braccia, busto, squat a corpo libero | 10 ciascuno", "Serie di avvicinamento sul primo esercizio | 10 al 40% · 6 al 70%"];
+for (const s of DEFAULT_CFG.schede) s.riscaldamento = (DEFAULT_RISC[s.id] || RISC_BASE).slice();
+// schede salvate prima che esistesse il riscaldamento: prendono quello predefinito
+function fixCfg(c) { for (const s of c.schede || []) if (!Array.isArray(s.riscaldamento)) s.riscaldamento = (DEFAULT_RISC[s.id] || RISC_BASE).slice(); return c; }
 DEFAULT_CFG.routine = {
  stretching: [
   "Flessori dell'anca (affondo basso) | 40\" per lato | Ginocchio dietro a terra, stringi il gluteo e porta il bacino avanti.",
@@ -846,7 +930,7 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.g
 const fdate = s => { const p = String(s).split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0].slice(2)}` : s; };
 const clone = o => JSON.parse(JSON.stringify(o));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const LS_KEY = 'palestra_dati_v1', DRAFT_KEY = 'palestra_bozza_v1';
+const LS_KEY = 'palestra_dati_v1', DRAFT_KEY = 'palestra_bozza_v1', RISC_KEY = 'palestra_risc_aperto';
 const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 
@@ -919,13 +1003,14 @@ function newForm(id, base) {
     const k = b ? b.kg : sg.kg;
     values[e.nome] = { kg: k == null ? '' : String(k).replace('.', ','), r };
   }
-  return { id: base ? base.id : null, salvato: base ? base.salvato : null, scheda: id, data: base ? base.data : today(), note: base ? base.note || '' : '', values };
+  return { id: base ? base.id : null, salvato: base ? base.salvato : null, scheda: id, data: base ? base.data : today(), dataManuale: !!base, note: base ? base.note || '' : '', values };
 }
 function rOggi() {
   if (!S.cfg.schede.length) return `<p class="empty">Nessuna scheda. Creane una in «Scheda».</p>`;
   if (!S.cur || !scheda(S.cur)) S.cur = S.cfg.schede[0].id;
   if (!S.form || S.form.scheda !== S.cur) S.form = newForm(S.cur);
   const sc = scheda(S.cur), f = S.form;
+  if (!f.dataManuale && f.data !== today()) { f.data = today(); saveDraft(); }   // la data segue il giorno, finché non la cambi tu
   for (const e of sc.esercizi) if (!f.values[e.nome]) f.values[e.nome] = { kg: '', r: Array(e.serie).fill('') };
   const card = e => {
     const l = last(e.nome, f.id), sg = suggest(e, l), v = f.values[e.nome] || { kg: '', r: [] };
@@ -940,8 +1025,8 @@ function rOggi() {
   const pesi = sc.esercizi.filter(e => e.gruppo !== 'addome'), addome = sc.esercizi.filter(e => e.gruppo === 'addome');
   return `<div class="chips">${S.cfg.schede.map(s => `<button class="chip ${s.id === S.cur ? 'on' : ''}" data-sc="${esc(s.id)}">${esc(s.id)}</button>`).join('')}</div>
   ${f.id ? `<div class="card" style="border-color:var(--acc)"><b>Stai modificando l'allenamento del ${esc(fdate(f.data))}</b><div class="row" style="margin-top:8px"><button class="btn sm" data-x="annulla">Annulla modifica</button></div></div>` : ''}
-  <div class="sh"><h2>${esc(sc.nome)}</h2><input type="date" id="fdata" value="${esc(f.data)}" aria-label="Data"></div>
-  <p class="note" style="margin:0 6px 4px">Riscaldamento 8': cardio leggero, mobilità rapida, 1-2 serie di avvicinamento.</p>
+  <div class="sh"><h2>${esc(sc.nome)}</h2><span class="row" style="gap:8px"><input type="date" id="fdata" value="${esc(f.data)}" aria-label="Data">${f.dataManuale && !f.id && f.data !== today() ? '<button class="btn sm" data-x="oggi">Oggi</button>' : ''}</span></div>
+  ${(sc.riscaldamento || []).length ? `<details class="card risc" id="risc" ${lsGet(RISC_KEY) === false ? '' : 'open'}><summary><b>Riscaldamento</b><span class="note">${sc.riscaldamento.length} esercizi · circa 10'</span></summary><ul>${sc.riscaldamento.map(l => { const [n, q, c] = l.split('|').map(x => x.trim()); return `<li><span>${esc(n)}${c ? `<small>${esc(c)}</small>` : ''}</span>${q ? `<b>${esc(q)}</b>` : ''}</li>`; }).join('')}</ul></details>` : ''}
   <div class="pres"><span class="note">Timer</span><span class="step"><button data-ts="-15" aria-label="Togli 15 secondi">−</button><b id="tsv">${mmss(tSet())}</b><button data-ts="15" aria-label="Aggiungi 15 secondi">+</button></span><button class="tbtn go" data-tm="set" data-tn="Recupero">${CLOCK}Avvia</button></div>
   <div class="sec">Pesi</div>${pesi.map(card).join('')}
   ${addome.length ? `<div class="sec">Addominali in superserie · 45" tra un giro e l'altro</div>${addome.map(card).join('')}` : ''}
@@ -1033,8 +1118,8 @@ function rSch() {
   if (!sc) return `<div class="sh"><h2>Modifica schede</h2></div>${chips}${bar}`;
   const exEd = (e, i) => `<div class="ed" data-ei="${i}">
     <label class="w">Nome<input data-ef="nome" value="${esc(e.nome)}"></label>
+    <label class="w">Recupero<span class="mmss"><input inputmode="numeric" pattern="[0-9]*" data-ef="recm" value="${secRec(e.rec) ? Math.floor(secRec(e.rec) / 60) : ''}" placeholder="0" aria-label="Minuti di recupero"><i>min</i><input inputmode="numeric" pattern="[0-9]*" data-ef="recs" value="${secRec(e.rec) ? secRec(e.rec) % 60 : ''}" placeholder="0" aria-label="Secondi di recupero"><i>sec</i></span></label>
     <label>Serie<input inputmode="numeric" data-ef="serie" value="${esc(e.serie)}"></label>
-    <label>Recupero<input data-ef="rec" value="${esc(e.rec)}" placeholder="es. 1'30&quot;"></label>
     <label>Rip. minime<input inputmode="numeric" data-ef="min" value="${esc(e.min)}"></label>
     <label>Rip. massime<input inputmode="numeric" data-ef="max" value="${esc(e.max)}"></label>
     <label>Tipo<select data-ef="unita"><option value="kg" ${e.unita === 'kg' ? 'selected' : ''}>Con carico (kg)</option><option value="rip" ${e.unita === 'rip' ? 'selected' : ''}>Corpo libero</option></select></label>
@@ -1045,6 +1130,7 @@ function rSch() {
     <div class="w row" style="justify-content:space-between"><button class="btn sm bad" data-x="delex">Elimina esercizio</button><button class="btn sm" data-x="chiudiex">Fatto</button></div></div>`;
   return `<div class="sh"><h2>Modifica schede</h2></div>${chips}${bar}
   <div class="card"><div class="ed"><label class="w">Nome dell'allenamento<input data-sf="nome" value="${esc(sc.nome)}"></label>
+  <label class="w">Riscaldamento <span>una riga per esercizio: nome | quantità | nota</span><textarea rows="9" data-sf="risc">${esc((sc.riscaldamento || []).join('\n'))}</textarea></label>
   <label class="w">Cardio finale<textarea rows="2" data-sf="cardio">${esc(sc.cardio)}</textarea></label></div></div>
   <div class="card">${sc.esercizi.map((e, i) => `<div class="exr"><button class="t" data-oe="${i}" style="background:none;border:0;text-align:left;color:var(--ink);font:inherit;padding:4px 0">${esc(e.nome)}<small>${esc(srTxt(e))}${e.gruppo === 'addome' ? ' · addominali' : ''}</small></button>
     <button class="ic" data-mv="${i}" data-d="-1" aria-label="Sposta su" ${i ? '' : 'disabled'}>↑</button><button class="ic" data-mv="${i}" data-d="1" aria-label="Sposta giù" ${i < sc.esercizi.length - 1 ? '' : 'disabled'}>↓</button></div>
@@ -1098,7 +1184,13 @@ function rAlt() {
 
 /* ============================ TIMER ============================ */
 const CLOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>';
-const secRec = r => { if (!r) return 0; const m = /(\d+)\s*'/.exec(r), x = /(\d+)\s*"/.exec(r); return (m ? +m[1] * 60 : 0) + (x ? +x[1] : 0); };
+const secRec = r => {   // "1'30\"", "2'", "45\"", e anche "90" o "1:30"
+  if (!r) return 0; r = String(r).trim();
+  if (/^\d+$/.test(r)) return +r;
+  const c = /^(\d+):(\d{1,2})$/.exec(r); if (c) return +c[1] * 60 + +c[2];
+  const m = /(\d+)\s*'/.exec(r), x = /(\d+)\s*"/.exec(r); return (m ? +m[1] * 60 : 0) + (x ? +x[1] : 0);
+};
+const fmtRec = t => !t ? '' : `${Math.floor(t / 60) ? Math.floor(t / 60) + "'" : ''}${t % 60 ? t % 60 + '"' : ''}`;
 const mmss = t => `${Math.floor(t / 60)}:${pad(t % 60)}`;
 const TIMER_KEY = 'palestra_timer_v1', TSET_KEY = 'palestra_timer_scelto';
 const tSet = () => { const v = +lsGet(TSET_KEY); return v >= 15 && v <= 600 ? v : 60; };   // tempo del timer libero, parte da 1:00
@@ -1164,7 +1256,12 @@ function tick() {
   if (T.doneAt && Date.now() - T.doneAt > 10000) stopTimer();
 }
 $('#timer').addEventListener('click', e => { const b = e.target.closest('[data-tx]'); if (!b) return; if (b.dataset.tx === 'stop') stopTimer(); else addTime(+b.dataset.tx); });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && T.end) { if (!T.doneAt) wake(true); tick(); } });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  if (T.end) { if (!T.doneAt) wake(true); tick(); }
+  // riaprendo l'app il giorno dopo, la data torna a oggi (se non l'avevi scelta tu)
+  if (S.tab === 'oggi' && S.form && !S.form.dataManuale && S.form.data !== today()) { S.form.data = today(); saveDraft(); const d = $('#fdata'); if (d) d.value = S.form.data; }
+});
 
 /* ============================ render ============================ */
 function render() {
@@ -1195,18 +1292,21 @@ app.addEventListener('input', e => {
   }
   if (S.tab === 'sch' && S.edit) {
     const sc = S.edit.cfg.schede.find(s => s.id === S.edit.cur);
-    if (t.dataset.sf) { sc[t.dataset.sf] = t.value; markDirty(); }
+    if (t.dataset.sf === 'risc') { sc.riscaldamento = t.value.split('\n').map(x => x.trim()).filter(Boolean); markDirty(); }
+    else if (t.dataset.sf) { sc[t.dataset.sf] = t.value; markDirty(); }
     if (t.dataset.ef) { const ex = sc.esercizi[+t.closest('[data-ei]').dataset.ei], k = t.dataset.ef;
       if (['serie', 'min', 'max'].includes(k)) { const n = parseInt(t.value, 10); if (n > 0) ex[k] = Math.min(n, k === 'serie' ? 8 : 100); }
       else if (k === 'inc') ex.inc = num(t.value);
+      else if (k === 'recm' || k === 'recs') { const box = t.closest('[data-ei]'), m = parseInt(box.querySelector('[data-ef="recm"]').value, 10) || 0, sec = parseInt(box.querySelector('[data-ef="recs"]').value, 10) || 0; ex.rec = fmtRec(Math.min(3600, m * 60 + sec)); }
       else if (k === 'lato') ex.lato = t.value === '1';
       else ex[k] = t.value;
       markDirty(k === 'unita'); }
   }
 });
+app.addEventListener('toggle', e => { if (e.target.id === 'risc') lsSet(RISC_KEY, e.target.open); }, true);
 app.addEventListener('change', async e => {
   const t = e.target;
-  if (t.id === 'fdata') { S.form.data = t.value || today(); saveDraft(); }
+  if (t.id === 'fdata') { S.form.data = t.value || today(); S.form.dataManuale = !!S.form.id || S.form.data !== today(); clearTimeout(draftT); lsSet(DRAFT_KEY, S.form); render(); }
   if (t.id === 'rtta') { S.cfg.routine[S.rtEdit] = t.value.split('\n').map(x => x.trim()).filter(Boolean); await persistCfg(); }
   if (t.id === 'imp' && t.files[0]) importFile(t.files[0]);
   if (t.id === 'colpick') await setColor(t.value.toLowerCase());
@@ -1238,6 +1338,7 @@ app.addEventListener('click', async e => {
   if (d.mv != null) { const sc = S.edit.cfg.schede.find(s => s.id === S.edit.cur), i = +d.mv, j = i + +d.d; [sc.esercizi[i], sc.esercizi[j]] = [sc.esercizi[j], sc.esercizi[i]]; if (S.editEx === i) S.editEx = j; else if (S.editEx === j) S.editEx = i; S.edit.dirty = true; render(); return; }
   const x = d.x; if (!x) return;
   if (x === 'annulla') { S.form = null; render(); return; }
+  if (x === 'oggi') { S.form.data = today(); S.form.dataManuale = false; clearTimeout(draftT); lsSet(DRAFT_KEY, S.form); render(); return; }
   if (x === 'notif') { try { await Notification.requestPermission(); } catch (er) {} render(); return; }
   if (x === 'provanotif') { startTimer(5, 'Prova avviso'); return; }
   if (x === 'expjson') return exportFile('backup-palestra-' + today() + '.json', JSON.stringify({ app: 'palestra', v: 1, cfg: S.cfg, sessions: S.sessions }, null, 1), 'application/json');
@@ -1254,7 +1355,7 @@ app.addEventListener('click', async e => {
   if (x === 'chiudiex') { S.editEx = null; render(); return; }
   if (x === 'delex') { if (!(await ask(`Eliminare «${sc.esercizi[S.editEx].nome}» dalla scheda ${sc.id}?`, 'Elimina'))) return; sc.esercizi.splice(S.editEx, 1); S.editEx = null; E.dirty = true; render(); return; }
   if (x === 'nuovasc') { let n = 1; while (E.cfg.schede.some(s => s.id === 'N' + n)) n++; const id = 'N' + n;
-    E.cfg.schede.push({ id, nome: 'Nuovo allenamento', cardio: '', esercizi: [] }); E.cur = id; S.editEx = null; E.dirty = true; render(); return; }
+    E.cfg.schede.push({ id, nome: 'Nuovo allenamento', cardio: '', riscaldamento: RISC_BASE.slice(), esercizi: [] }); E.cur = id; S.editEx = null; E.dirty = true; render(); return; }
   if (x === 'delsc') { if (!(await ask(`Eliminare l'allenamento ${sc.id}? Gli allenamenti già salvati restano nello storico.`, 'Elimina'))) return;
     E.cfg.schede = E.cfg.schede.filter(s => s !== sc); E.cur = E.cfg.schede[0] && E.cfg.schede[0].id; E.dirty = true; render(); return; }
   if (x === 'reset') { if (!(await ask('Ripristinare le schede originali? Le tue modifiche alle schede si perdono (lo storico resta).', 'Ripristina'))) return;
@@ -1288,7 +1389,7 @@ async function importFile(file) {
   if (!data || data.app !== 'palestra' || !data.cfg || !Array.isArray(data.cfg.schede)) return toast('Questo non è un backup dell\'app');
   const nuovi = (data.sessions || []).filter(s => s && s.id && !S.sessions.some(x => x.id === s.id));
   if (!(await ask(`Importare le schede del backup e ${nuovi.length} allenamenti nuovi? Le schede attuali vengono sostituite.`, 'Importa', false))) return;
-  S.cfg = data.cfg; if (!S.cfg.routine) S.cfg.routine = clone(DEFAULT_CFG.routine); applyTheme();
+  S.cfg = fixCfg(data.cfg); if (!S.cfg.routine) S.cfg.routine = clone(DEFAULT_CFG.routine); applyTheme();
   try { await Store.saveCfg(S.cfg); for (const s of nuovi) { S.sessions.push(s); await Store.saveSess(s); } toast('Backup importato'); }
   catch (e) { toast('Importazione interrotta, riprova'); }
   S.form = null; S.cur = null; render();
@@ -1297,7 +1398,7 @@ async function importFile(file) {
 /* ============================ avvio ============================ */
 (async () => {
   const d = await Store.init();
-  S.cfg = d.cfg && Array.isArray(d.cfg.schede) ? d.cfg : clone(DEFAULT_CFG);
+  S.cfg = fixCfg(d.cfg && Array.isArray(d.cfg.schede) ? d.cfg : clone(DEFAULT_CFG));
   S.cfgSaved = !!d.cfg;
   if (!S.cfg.routine) S.cfg.routine = clone(DEFAULT_CFG.routine);
   S.sessions = Array.isArray(d.sessions) ? d.sessions : [];
