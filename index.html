@@ -151,6 +151,9 @@ details.risc{margin:0 0 10px;color:var(--ink);font-size:15px}
 .prgb b{font-size:16px}.prgb span{font-size:13px;color:var(--mut)}
 .prgb.on{border-color:var(--accD);background:var(--accBg)}
 .ssn{font-size:12px;font-weight:700;color:var(--accD);white-space:nowrap}
+.ed label.sgl{flex-direction:row;align-items:center;gap:10px}
+.sgl input{width:76px;flex:none;padding:6px 8px;text-align:center;font-weight:700}
+.sgl small{font-size:12px;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -1800,7 +1803,7 @@ function rSch() {
     <label class="w">Come eseguirlo<textarea rows="3" data-ef="note">${esc(e.note)}</textarea></label>
     <div class="w row" style="justify-content:space-between"><button class="btn sm bad" data-x="delex">Elimina esercizio</button><button class="btn sm" data-x="chiudiex">Fatto</button></div></div>`;
   return `<div class="sh"><h2>Modifica schede</h2></div>${chips}${bar}
-  <div class="card"><div class="ed"><label class="w">Sigla <span>nel menu in alto: fino a 4 caratteri, anche emoji (es. 3A, 🏋️🔥)</span><input id="sigla" data-sf="sigla" value="${esc(sigla(sc))}" autocomplete="off" style="max-width:160px;font-weight:700"></label>
+  <div class="card"><div class="ed"><label class="w sgl">Sigla<input id="sigla" data-sf="sigla" value="${esc(sigla(sc))}" autocomplete="off" aria-label="Sigla nel menu in alto, fino a 4 caratteri o emoji"><small>max 4, anche emoji</small></label>
   <label class="w">Nome dell'allenamento<input data-sf="nome" value="${esc(sc.nome)}"></label>
   <label class="w">Riscaldamento <span>una riga per esercizio: nome | quantità | nota</span><textarea rows="9" data-sf="risc">${esc((sc.riscaldamento || []).join('\n'))}</textarea></label>
   <label class="w">Cardio finale<textarea rows="2" data-sf="cardio">${esc(sc.cardio)}</textarea></label></div></div>
