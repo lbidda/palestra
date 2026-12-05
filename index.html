@@ -965,6 +965,11 @@ const Store = {
 /* ============================ stato ============================ */
 const S = { cfg: null, cfgSaved: false, sessions: [], tab: 'oggi', cur: null, form: null, open: null, edit: null, editEx: null };
 const scheda = id => S.cfg.schede.find(s => s.id === id);
+// la sigla è il nome corto nel menu in alto (es. "1A", "3B" o due emoji); l'id interno non cambia mai,
+// così lo storico resta collegato anche se rinomini la scheda
+const sigla = sc => (sc && String(sc.sigla || '').trim()) || (sc && sc.id) || '';
+const siglaDi = id => sigla(scheda(id)) || id;
+const nCar = t => window.Intl && Intl.Segmenter ? [...new Intl.Segmenter('it', { granularity: 'grapheme' }).segment(t)].length : [...t].length;
 const sorted = () => S.sessions.slice().sort((a, b) => a.data < b.data ? -1 : a.data > b.data ? 1 : (a.salvato || 0) - (b.salvato || 0));
 
 /* ultima volta e suggerimento: la doppia progressione */
@@ -1023,7 +1028,7 @@ function rOggi() {
       ${e.note ? `<details><summary>Come eseguirlo</summary>${esc(e.note)}</details>` : ''}</div>`;
   };
   const pesi = sc.esercizi.filter(e => e.gruppo !== 'addome'), addome = sc.esercizi.filter(e => e.gruppo === 'addome');
-  return `<div class="chips">${S.cfg.schede.map(s => `<button class="chip ${s.id === S.cur ? 'on' : ''}" data-sc="${esc(s.id)}">${esc(s.id)}</button>`).join('')}</div>
+  return `<div class="chips">${S.cfg.schede.map(s => `<button class="chip ${s.id === S.cur ? 'on' : ''}" data-sc="${esc(s.id)}">${esc(sigla(s))}</button>`).join('')}</div>
   ${f.id ? `<div class="card" style="border-color:var(--acc)"><b>Stai modificando l'allenamento del ${esc(fdate(f.data))}</b><div class="row" style="margin-top:8px"><button class="btn sm" data-x="annulla">Annulla modifica</button></div></div>` : ''}
   <div class="sh"><h2>${esc(sc.nome)}</h2><span class="row" style="gap:8px"><input type="date" id="fdata" value="${esc(f.data)}" aria-label="Data">${f.dataManuale && !f.id && f.data !== today() ? '<button class="btn sm" data-x="oggi">Oggi</button>' : ''}</span></div>
   ${(sc.riscaldamento || []).length ? `<details class="card risc" id="risc" ${lsGet(RISC_KEY) === false ? '' : 'open'}><summary><b>Riscaldamento</b><span class="note">${sc.riscaldamento.length} esercizi · circa 10'</span></summary><ul>${sc.riscaldamento.map(l => { const [n, q, c] = l.split('|').map(x => x.trim()); return `<li><span>${esc(n)}${c ? `<small>${esc(c)}</small>` : ''}</span>${q ? `<b>${esc(q)}</b>` : ''}</li>`; }).join('')}</ul></details>` : ''}
@@ -1101,7 +1106,7 @@ function rStor() {
   if (!ss.length) return `<div class="sh"><h2>Storico</h2></div><p class="empty">Nessun allenamento salvato.</p>`;
   return `<div class="sh"><h2>Storico</h2><span class="note">${ss.length} allenamenti</span></div>${ss.map(s => {
     const sc = scheda(s.scheda);
-    return `<div class="card"><div class="exh"><h3 style="font-size:18px">${esc(fdate(s.data))} · ${esc(s.scheda)}</h3><span class="sr">${esc(sc ? sc.nome : '')}</span></div>
+    return `<div class="card"><div class="exh"><h3 style="font-size:18px">${esc(fdate(s.data))} · ${esc(siglaDi(s.scheda))}</h3><span class="sr">${esc(sc ? sc.nome : '')}</span></div>
     <table style="margin-top:6px">${(s.esercizi || []).map(e => `<tr><td>${esc(e.nome)}</td><td class="n">${esc(e.kg == null ? '' : fmt(e.kg) + ' kg')}</td><td class="n">${esc(e.rip.join('-'))}</td></tr>`).join('')}</table>
     ${s.note ? `<p class="note">${esc(s.note)}</p>` : ''}
     <div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn sm" data-mod="${esc(s.id)}">Modifica</button><button class="btn sm bad" data-del="${esc(s.id)}">Elimina</button></div></div>`;
@@ -1112,7 +1117,7 @@ function rStor() {
 function rSch() {
   if (!S.edit) S.edit = { cfg: clone(S.cfg), cur: S.cur || (S.cfg.schede[0] && S.cfg.schede[0].id), dirty: false };
   const E = S.edit, sc = E.cfg.schede.find(s => s.id === E.cur);
-  const chips = `<div class="chips">${E.cfg.schede.map(s => `<button class="chip ${s.id === E.cur ? 'on' : ''}" data-esc="${esc(s.id)}">${esc(s.id)}</button>`).join('')}<button class="chip add" data-x="nuovasc">+ Nuova</button></div>`;
+  const chips = `<div class="chips">${E.cfg.schede.map(s => `<button class="chip ${s.id === E.cur ? 'on' : ''}" data-esc="${esc(s.id)}">${esc(sigla(s))}</button>`).join('')}<button class="chip add" data-x="nuovasc">+ Nuova</button></div>`;
   const bar = `<div class="card" id="edbar" style="${E.dirty ? 'border-color:var(--acc)' : ''}"><div class="row" style="justify-content:space-between"><span class="note">${E.dirty ? 'Modifiche non ancora salvate' : 'Tocca un esercizio per modificarlo'}</span>
     <span class="row"><button class="btn sm" data-x="annullaed" ${E.dirty ? '' : 'disabled'}>Annulla</button><button class="btn sm pri" data-x="salvaed" ${E.dirty ? '' : 'disabled'}>Salva</button></span></div></div>`;
   if (!sc) return `<div class="sh"><h2>Modifica schede</h2></div>${chips}${bar}`;
@@ -1129,14 +1134,15 @@ function rSch() {
     <label class="w">Come eseguirlo<textarea rows="3" data-ef="note">${esc(e.note)}</textarea></label>
     <div class="w row" style="justify-content:space-between"><button class="btn sm bad" data-x="delex">Elimina esercizio</button><button class="btn sm" data-x="chiudiex">Fatto</button></div></div>`;
   return `<div class="sh"><h2>Modifica schede</h2></div>${chips}${bar}
-  <div class="card"><div class="ed"><label class="w">Nome dell'allenamento<input data-sf="nome" value="${esc(sc.nome)}"></label>
+  <div class="card"><div class="ed"><label class="w">Sigla <span>nel menu in alto: fino a 4 caratteri, anche emoji (es. 3A, 🏋️🔥)</span><input id="sigla" data-sf="sigla" value="${esc(sigla(sc))}" autocomplete="off" style="max-width:160px;font-weight:700"></label>
+  <label class="w">Nome dell'allenamento<input data-sf="nome" value="${esc(sc.nome)}"></label>
   <label class="w">Riscaldamento <span>una riga per esercizio: nome | quantità | nota</span><textarea rows="9" data-sf="risc">${esc((sc.riscaldamento || []).join('\n'))}</textarea></label>
   <label class="w">Cardio finale<textarea rows="2" data-sf="cardio">${esc(sc.cardio)}</textarea></label></div></div>
   <div class="card">${sc.esercizi.map((e, i) => `<div class="exr"><button class="t" data-oe="${i}" style="background:none;border:0;text-align:left;color:var(--ink);font:inherit;padding:4px 0">${esc(e.nome)}<small>${esc(srTxt(e))}${e.gruppo === 'addome' ? ' · addominali' : ''}</small></button>
     <button class="ic" data-mv="${i}" data-d="-1" aria-label="Sposta su" ${i ? '' : 'disabled'}>↑</button><button class="ic" data-mv="${i}" data-d="1" aria-label="Sposta giù" ${i < sc.esercizi.length - 1 ? '' : 'disabled'}>↓</button></div>
     ${S.editEx === i ? exEd(e, i) : ''}`).join('') || '<p class="note">Nessun esercizio.</p>'}
   <div class="row" style="margin-top:12px"><button class="btn sm" data-x="addex">+ Aggiungi esercizio</button></div></div>
-  <div class="row" style="justify-content:space-between;margin:6px 2px 10px"><button class="btn sm bad" data-x="delsc">Elimina ${esc(sc.id)}</button><button class="btn sm" data-x="reset">Ripristina schede originali</button></div>
+  <div class="row" style="justify-content:space-between;margin:6px 2px 10px"><button class="btn sm bad" data-x="delsc">Elimina ${esc(sigla(sc))}</button><button class="btn sm" data-x="reset">Ripristina schede originali</button></div>
   <p class="note" style="margin:0 6px">Gli allenamenti già salvati non cambiano: se rinomini un esercizio, i suoi progressi ripartono col nuovo nome.</p>`;
 }
 
@@ -1293,6 +1299,7 @@ app.addEventListener('input', e => {
   if (S.tab === 'sch' && S.edit) {
     const sc = S.edit.cfg.schede.find(s => s.id === S.edit.cur);
     if (t.dataset.sf === 'risc') { sc.riscaldamento = t.value.split('\n').map(x => x.trim()).filter(Boolean); markDirty(); }
+    else if (t.dataset.sf === 'sigla') { sc.sigla = t.value; const c = app.querySelector(`[data-esc="${CSS.escape(sc.id)}"]`); if (c) c.textContent = t.value.trim() || sc.id; markDirty(); }
     else if (t.dataset.sf) { sc[t.dataset.sf] = t.value; markDirty(); }
     if (t.dataset.ef) { const ex = sc.esercizi[+t.closest('[data-ei]').dataset.ei], k = t.dataset.ef;
       if (['serie', 'min', 'max'].includes(k)) { const n = parseInt(t.value, 10); if (n > 0) ex[k] = Math.min(n, k === 'serie' ? 8 : 100); }
@@ -1344,7 +1351,7 @@ app.addEventListener('click', async e => {
   if (x === 'expjson') return exportFile('backup-palestra-' + today() + '.json', JSON.stringify({ app: 'palestra', v: 1, cfg: S.cfg, sessions: S.sessions }, null, 1), 'application/json');
   if (x === 'expcsv') {
     const rows = [['data', 'allenamento', 'esercizio', 'kg', 's1', 's2', 's3', 's4', 'note']];
-    for (const s of sorted()) for (const e2 of s.esercizi || []) rows.push([fdate(s.data), s.scheda, e2.nome, e2.kg == null ? '' : fmt(e2.kg), ...[0, 1, 2, 3].map(i => e2.rip[i] ?? ''), s.note || '']);
+    for (const s of sorted()) for (const e2 of s.esercizi || []) rows.push([fdate(s.data), siglaDi(s.scheda), e2.nome, e2.kg == null ? '' : fmt(e2.kg), ...[0, 1, 2, 3].map(i => e2.rip[i] ?? ''), s.note || '']);
     return exportFile('allenamenti-' + today() + '.csv', '﻿' + rows.map(r => r.map(c => /[;"\n]/.test(String(c)) ? '"' + String(c).replace(/"/g, '""') + '"' : c).join(';')).join('\n'), 'text/csv');
   }
   if (x === 'copyexp') { const ta = $('#exta'); try { await navigator.clipboard.writeText(ta.value); toast('Copiato'); } catch (er) { ta.select(); toast('Selezionato: usa Copia'); } return; }
@@ -1353,17 +1360,26 @@ app.addEventListener('click', async e => {
   const sc = E.cfg.schede.find(s => s.id === E.cur);
   if (x === 'addex') { sc.esercizi.push({ nome: 'Nuovo esercizio', serie: 3, min: 10, max: 12, lato: false, rec: "1'30\"", unita: 'kg', inc: 2.5, gruppo: 'pesi', note: '' }); S.editEx = sc.esercizi.length - 1; E.dirty = true; render(); return; }
   if (x === 'chiudiex') { S.editEx = null; render(); return; }
-  if (x === 'delex') { if (!(await ask(`Eliminare «${sc.esercizi[S.editEx].nome}» dalla scheda ${sc.id}?`, 'Elimina'))) return; sc.esercizi.splice(S.editEx, 1); S.editEx = null; E.dirty = true; render(); return; }
+  if (x === 'delex') { if (!(await ask(`Eliminare «${sc.esercizi[S.editEx].nome}» dalla scheda ${sigla(sc)}?`, 'Elimina'))) return; sc.esercizi.splice(S.editEx, 1); S.editEx = null; E.dirty = true; render(); return; }
   if (x === 'nuovasc') { let n = 1; while (E.cfg.schede.some(s => s.id === 'N' + n)) n++; const id = 'N' + n;
-    E.cfg.schede.push({ id, nome: 'Nuovo allenamento', cardio: '', riscaldamento: RISC_BASE.slice(), esercizi: [] }); E.cur = id; S.editEx = null; E.dirty = true; render(); return; }
-  if (x === 'delsc') { if (!(await ask(`Eliminare l'allenamento ${sc.id}? Gli allenamenti già salvati restano nello storico.`, 'Elimina'))) return;
+    let k = 3; while (E.cfg.schede.some(s => sigla(s) === k + 'A')) k++;
+    E.cfg.schede.push({ id, sigla: k + 'A', nome: 'Nuovo allenamento', cardio: '', riscaldamento: RISC_BASE.slice(), esercizi: [] }); E.cur = id; S.editEx = null; E.dirty = true; render();
+    const f = $('#sigla'); if (f) { f.focus(); f.select(); } toast('Scegli la sigla della nuova scheda'); return; }
+  if (x === 'delsc') { if (!(await ask(`Eliminare l'allenamento ${sigla(sc)}? Gli allenamenti già salvati restano nello storico.`, 'Elimina'))) return;
     E.cfg.schede = E.cfg.schede.filter(s => s !== sc); E.cur = E.cfg.schede[0] && E.cfg.schede[0].id; E.dirty = true; render(); return; }
   if (x === 'reset') { if (!(await ask('Ripristinare le schede originali? Le tue modifiche alle schede si perdono (lo storico resta).', 'Ripristina'))) return;
     const routine = E.cfg.routine, tema = E.cfg.tema; E.cfg = clone(DEFAULT_CFG); E.cfg.routine = routine; if (tema) E.cfg.tema = tema; E.cur = E.cfg.schede[0].id; S.editEx = null; E.dirty = true; render(); return; }
   if (x === 'annullaed') { S.edit = null; S.editEx = null; render(); return; }
   if (x === 'salvaed') {
-    for (const s of E.cfg.schede) { const names = s.esercizi.map(q => q.nome.trim()); if (names.some(n => !n)) return toast(`In ${s.id} c'è un esercizio senza nome`);
-      if (new Set(names).size !== names.length) return toast(`In ${s.id} ci sono due esercizi con lo stesso nome`);
+    const viste = new Set();
+    for (const s of E.cfg.schede) {
+      s.sigla = String(s.sigla || '').trim() || s.id;
+      if (nCar(s.sigla) > 4) { E.cur = s.id; render(); return toast(`La sigla «${s.sigla}» è troppo lunga: massimo 4 caratteri o emoji`); }
+      if (viste.has(s.sigla)) { const cur = E.cfg.schede.find(q => q.id === E.cur); if (!cur || String(cur.sigla || '').trim() !== s.sigla) E.cur = s.id; render(); return toast(`Due schede si chiamano «${s.sigla}»: cambia una delle due sigle`); }
+      viste.add(s.sigla);
+    }
+    for (const s of E.cfg.schede) { const names = s.esercizi.map(q => q.nome.trim()); if (names.some(n => !n)) return toast(`In ${sigla(s)} c'è un esercizio senza nome`);
+      if (new Set(names).size !== names.length) return toast(`In ${sigla(s)} ci sono due esercizi con lo stesso nome`);
       for (const q of s.esercizi) { q.nome = q.nome.trim(); if (q.min > q.max) [q.min, q.max] = [q.max, q.min]; if (q.unita === 'rip') q.inc = null; } }
     S.cfg = E.cfg; S.edit = null; S.editEx = null; S.form = null; if (!scheda(S.cur)) S.cur = null;
     await persistCfg(); render(); return;
