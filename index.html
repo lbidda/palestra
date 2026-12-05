@@ -146,6 +146,11 @@ details.risc{margin:0 0 10px;color:var(--ink);font-size:15px}
 .mmss input{width:72px;flex:none;text-align:center;padding:10px 4px}
 .mmss i{font-style:normal;font-size:13px;color:var(--mut)}
 .ed label>span:not(.mmss){font-size:12px}
+.prg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.prgb{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--field);color:var(--ink);font:inherit;cursor:pointer}
+.prgb b{font-size:16px}.prgb span{font-size:13px;color:var(--mut)}
+.prgb.on{border-color:var(--accD);background:var(--accBg)}
+.ssn{font-size:12px;font-weight:700;color:var(--accD);white-space:nowrap}
 </style>
 </head>
 <body>
@@ -163,668 +168,1325 @@ details.risc{margin:0 0 10px;color:var(--ink);font-size:15px}
 <script>
 {
 /* =====================================================================
-   SCHEDE PREDEFINITE. Di solito le modifichi dalla scheda «Scheda»
-   dell'app; questi sono solo i valori di partenza.
+   SCHEDE PREDEFINITE: due versioni. «brevi» (circa 1 ora) e «complete»
+   (circa 1h30). Si passa da una all'altra da Scheda → Durata delle schede.
+   Gli esercizi con lo stesso nome condividono i progressi.
    ===================================================================== */
-const DEFAULT_CFG = {
- "v": 1,
- "schede": [
-  {
-   "id": "1A",
-   "nome": "Spinta + quadricipiti",
-   "cardio": "Vogatore a intervalli · 15': 4' facile → 6 × (30\" forte + 60\" facile) → 2' defaticamento. Forte = 8/10 di sforzo, spinta prima con le gambe.",
-   "esercizi": [
-    {
-     "nome": "Leg press",
-     "serie": 3,
-     "min": 10,
-     "max": 12,
-     "lato": false,
-     "rec": "2'",
-     "unita": "kg",
-     "inc": 5,
-     "gruppo": "pesi",
-     "note": "Piedi a larghezza spalle a metà pedana. Scendi finché il bacino non si stacca dallo schienale, non bloccare le ginocchia in alto."
-    },
-    {
-     "nome": "Chest press (macchina)",
-     "serie": 3,
-     "min": 8,
-     "max": 12,
-     "lato": false,
-     "rec": "2'",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "pesi",
-     "note": "Impugnature all'altezza del petto, scapole indietro e in basso. 2\" in discesa."
-    },
-    {
-     "nome": "Lat machine presa larga",
-     "serie": 3,
-     "min": 10,
-     "max": 12,
-     "lato": false,
-     "rec": "1'30\"",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "pesi",
-     "note": "Porta la barra al petto alto guidando con i gomiti, non dondolare col busto."
-    },
-    {
-     "nome": "Leg curl seduto",
-     "serie": 3,
-     "min": 10,
-     "max": 12,
-     "lato": false,
-     "rec": "1'30\"",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "pesi",
-     "note": "Ginocchio allineato al perno della macchina. Ritorno lento (2-3\")."
-    },
-    {
-     "nome": "Alzate laterali al cavo (1 braccio)",
-     "serie": 3,
-     "min": 12,
-     "max": 15,
-     "lato": false,
-     "rec": "1'",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "pesi",
-     "note": "Cavo basso dietro di te, porta il gomito fino all'altezza della spalla. Carico leggero, niente slanci."
-    },
-    {
-     "nome": "Pushdown tricipiti al cavo (corda)",
-     "serie": 2,
-     "min": 12,
-     "max": 15,
-     "lato": false,
-     "rec": "1'",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "pesi",
-     "note": "Gomiti fermi ai fianchi, apri la corda in fondo."
-    },
-    {
-     "nome": "Crunch al cavo in ginocchio",
-     "serie": 3,
-     "min": 12,
-     "max": 15,
-     "lato": false,
-     "rec": "",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "addome",
-     "note": "Arrotola la schiena portando i gomiti verso le cosce: deve lavorare l'addome, non le braccia."
-    },
-    {
-     "nome": "Leg raise alla sedia romana",
-     "serie": 3,
-     "min": 10,
-     "max": 12,
-     "lato": false,
-     "rec": "45\"",
-     "unita": "rip",
-     "inc": null,
-     "gruppo": "addome",
-     "note": "Avambracci sugli appoggi, porta le ginocchia al petto arrotolando il bacino, scendi lento senza dondolare. Quando arrivi a 15, fallo a gambe tese."
-    }
-   ]
-  },
-  {
-   "id": "1B",
-   "nome": "Tirata + catena posteriore",
-   "cardio": "Technogym Ride · zona 2 · 15': Ritmo costante a cui riesci a parlare a frasi brevi (sforzo 5-6/10), cadenza 85-95 rpm. Ideale anche la sera dopo cena.",
-   "esercizi": [
-    {
-     "nome": "Hip thrust (macchina o multipower)",
-     "serie": 3,
-     "min": 10,
-     "max": 12,
-     "lato": false,
-     "rec": "2'",
-     "unita": "kg",
-     "inc": 5,
-     "gruppo": "pesi",
-     "note": "Mento verso il petto, spingi con i talloni, stringi i glutei 1\" in alto senza inarcare la schiena."
-    },
-    {
-     "nome": "Pulley basso presa stretta",
-     "serie": 3,
-     "min": 10,
-     "max": 12,
-     "lato": false,
-     "rec": "1'30\"",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "pesi",
-     "note": "Busto fermo e dritto, tira verso l'ombelico e stringi le scapole."
-    },
-    {
-     "nome": "Shoulder press (macchina)",
-     "serie": 3,
-     "min": 8,
-     "max": 12,
-     "lato": false,
-     "rec": "2'",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "pesi",
-     "note": "Schiena appoggiata, impugnature partono all'altezza del mento."
-    },
-    {
-     "nome": "Leg extension",
-     "serie": 3,
-     "min": 12,
-     "max": 15,
-     "lato": false,
-     "rec": "1'30\"",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "pesi",
-     "note": "1\" di pausa in alto, discesa controllata."
-    },
-    {
-     "nome": "Pectoral machine / croci ai cavi",
-     "serie": 2,
-     "min": 12,
-     "max": 15,
-     "lato": false,
-     "rec": "1'",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "pesi",
-     "note": "Gomiti leggermente piegati e fissi, movimento ad abbraccio."
-    },
-    {
-     "nome": "Curl bicipiti al cavo (barra)",
-     "serie": 2,
-     "min": 12,
-     "max": 15,
-     "lato": false,
-     "rec": "1'",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "pesi",
-     "note": "Gomiti fermi, discesa lenta."
-    },
-    {
-     "nome": "Crunch alla macchina (abdominal)",
-     "serie": 3,
-     "min": 12,
-     "max": 15,
-     "lato": false,
-     "rec": "",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "addome",
-     "note": "Espira mentre chiudi, pensa a portare lo sterno verso il bacino. Ritorno lento."
-    },
-    {
-     "nome": "Pallof press al cavo",
-     "serie": 3,
-     "min": 10,
-     "max": 10,
-     "lato": true,
-     "rec": "45\"",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "addome",
-     "note": "Cavo all'altezza del petto, di fianco alla macchina: spingi le mani avanti senza farti ruotare, 2\" di tenuta. Anti-rotazione, utile per il tennis."
-    }
-   ]
-  },
-  {
-   "id": "1C",
-   "nome": "Completo",
-   "cardio": "Tapis roulant in salita · 15': Camminata veloce: pendenza 8-12%, 5-6 km/h, senza tenerti ai corrimano. Basso impatto, brucia bene.",
-   "esercizi": [
-    {
-     "nome": "Hack squat (o squat al multipower)",
-     "serie": 3,
-     "min": 8,
-     "max": 10,
-     "lato": false,
-     "rec": "2'",
-     "unita": "kg",
-     "inc": 5,
-     "gruppo": "pesi",
-     "note": "Scendi almeno con le cosce parallele, ginocchia nella direzione delle punte."
-    },
-    {
-     "nome": "Chest press inclinata (macchina o multipower)",
-     "serie": 3,
-     "min": 8,
-     "max": 12,
-     "lato": false,
-     "rec": "2'",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "pesi",
-     "note": "Inclinazione 30°, porta il carico verso il petto alto."
-    },
-    {
-     "nome": "Rematore alla macchina (low row / T-bar)",
-     "serie": 3,
-     "min": 10,
-     "max": 12,
-     "lato": false,
-     "rec": "1'30\"",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "pesi",
-     "note": "Petto appoggiato, tira coi gomiti vicino al corpo."
-    },
-    {
-     "nome": "Lat machine presa neutra/stretta",
-     "serie": 3,
-     "min": 10,
-     "max": 12,
-     "lato": false,
-     "rec": "1'30\"",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "pesi",
-     "note": "Tira verso lo sterno, petto in fuori."
-    },
-    {
-     "nome": "Calf alla macchina",
-     "serie": 3,
-     "min": 12,
-     "max": 15,
-     "lato": false,
-     "rec": "1'",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "pesi",
-     "note": "Allungamento completo in basso (1\" di pausa), poi sali sulle punte."
-    },
-    {
-     "nome": "Face pull al cavo (corda)",
-     "serie": 3,
-     "min": 15,
-     "max": 15,
-     "lato": false,
-     "rec": "1'",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "pesi",
-     "note": "Cavo all'altezza degli occhi, tira verso la fronte aprendo i gomiti. Salute delle spalle."
-    },
-    {
-     "nome": "Woodchopper al cavo (alto → basso)",
-     "serie": 3,
-     "min": 10,
-     "max": 10,
-     "lato": true,
-     "rec": "",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "addome",
-     "note": "Ruota busto e anche insieme, braccia quasi tese. Gesto simile al dritto/rovescio."
-    },
-    {
-     "nome": "Reverse crunch su panca",
-     "serie": 3,
-     "min": 12,
-     "max": 15,
-     "lato": false,
-     "rec": "45\"",
-     "unita": "rip",
-     "inc": null,
-     "gruppo": "addome",
-     "note": "Supino, mani dietro la testa che tengono la panca: porta le ginocchia al petto staccando il bacino. Niente slancio."
-    }
-   ]
-  },
-  {
-   "id": "2A",
-   "nome": "Spinta + quadricipiti",
-   "cardio": "Technogym Ride a intervalli · 15': 4' facile → 6 × (40\" forte + 80\" facile) → 2' defaticamento. Sui «forte» alza la resistenza, non solo la cadenza.",
-   "esercizi": [
-    {
-     "nome": "Squat al multipower (o pendulum squat)",
-     "serie": 3,
-     "min": 6,
-     "max": 10,
-     "lato": false,
-     "rec": "2'",
-     "unita": "kg",
-     "inc": 5,
-     "gruppo": "pesi",
-     "note": "Piedi leggermente avanti rispetto al bilanciere, scendi fino alle cosce parallele, risali spingendo con tutto il piede."
-    },
-    {
-     "nome": "Panca piana al multipower (o chest press convergente)",
-     "serie": 3,
-     "min": 6,
-     "max": 10,
-     "lato": false,
-     "rec": "2'",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "pesi",
-     "note": "Bilanciere che scende sulla parte bassa del petto, gomiti a 45° dal busto, scapole strette."
-    },
-    {
-     "nome": "Lat machine presa inversa (supina)",
-     "serie": 3,
-     "min": 8,
-     "max": 12,
-     "lato": false,
-     "rec": "1'30\"",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "pesi",
-     "note": "Mani a larghezza spalle, palmi verso di te: tira fino al mento. Lavora molto anche il bicipite."
-    },
-    {
-     "nome": "Affondi bulgari al multipower",
-     "serie": 2,
-     "min": 10,
-     "max": 10,
-     "lato": true,
-     "rec": "1'30\"",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "pesi",
-     "note": "Piede dietro su una panca, scendi in verticale. Inizia senza carico o col solo bilanciere. Equilibrio e forza su una gamba: ottimo per il tennis."
-    },
-    {
-     "nome": "Leg curl sdraiato",
-     "serie": 3,
-     "min": 10,
-     "max": 12,
-     "lato": false,
-     "rec": "1'30\"",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "pesi",
-     "note": "Bacino schiacciato sulla panca, non sollevarlo mentre chiudi."
-    },
-    {
-     "nome": "Alzate laterali alla macchina",
-     "serie": 3,
-     "min": 12,
-     "max": 15,
-     "lato": false,
-     "rec": "1'",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "pesi",
-     "note": "Gomiti contro i cuscinetti, sali fino all'altezza delle spalle, 1\" di pausa."
-    },
-    {
-     "nome": "French press al cavo sopra la testa (corda)",
-     "serie": 2,
-     "min": 12,
-     "max": 15,
-     "lato": false,
-     "rec": "1'",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "pesi",
-     "note": "Di spalle al cavo, gomiti fermi vicino alla testa, distendi le braccia in avanti-alto."
-    },
-    {
-     "nome": "Crunch al cavo in ginocchio",
-     "serie": 3,
-     "min": 10,
-     "max": 12,
-     "lato": false,
-     "rec": "",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "addome",
-     "note": "Come nella Scheda 1 ma con più carico: 2\" di tenuta in basso."
-    },
-    {
-     "nome": "Knee raise alla sbarra",
-     "serie": 3,
-     "min": 8,
-     "max": 12,
-     "lato": false,
-     "rec": "45\"",
-     "unita": "rip",
-     "inc": null,
-     "gruppo": "addome",
-     "note": "Appeso alla sbarra, porta le ginocchia al petto arrotolando il bacino. Se è troppo difficile, torna alla sedia romana."
-    }
-   ]
-  },
-  {
-   "id": "2B",
-   "nome": "Tirata + catena posteriore",
-   "cardio": "Vogatore zona 2 · 15': Ritmo costante 22-24 colpi/min, sforzo 5-6/10. Cerca di tenere lo stesso passo (tempo ai 500 m) per tutto il tempo.",
-   "esercizi": [
-    {
-     "nome": "Stacco rumeno al multipower",
-     "serie": 3,
-     "min": 8,
-     "max": 10,
-     "lato": false,
-     "rec": "2'",
-     "unita": "kg",
-     "inc": 5,
-     "gruppo": "pesi",
-     "note": "Ginocchia leggermente piegate, spingi il bacino indietro tenendo la schiena dritta finché senti tirare i femorali, poi risali stringendo i glutei."
-    },
-    {
-     "nome": "Lat machine monobraccio al cavo alto",
-     "serie": 3,
-     "min": 10,
-     "max": 12,
-     "lato": true,
-     "rec": "1'",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "pesi",
-     "note": "In ginocchio o seduto, tira il gomito verso il fianco. Corregge le differenze tra lato destro e sinistro."
-    },
-    {
-     "nome": "Military press seduto al multipower",
-     "serie": 3,
-     "min": 8,
-     "max": 10,
-     "lato": false,
-     "rec": "2'",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "pesi",
-     "note": "Panca quasi verticale, bilanciere che scende davanti al mento, addome contratto."
-    },
-    {
-     "nome": "Leg press monopodalica",
-     "serie": 2,
-     "min": 10,
-     "max": 12,
-     "lato": true,
-     "rec": "1'",
-     "unita": "kg",
-     "inc": 5,
-     "gruppo": "pesi",
-     "note": "Un piede al centro della pedana, carico circa metà di quello a due gambe."
-    },
-    {
-     "nome": "Rematore al cavo basso monobraccio",
-     "serie": 3,
-     "min": 10,
-     "max": 12,
-     "lato": true,
-     "rec": "1'",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "pesi",
-     "note": "Ruota leggermente il busto in allungamento e tira portando il gomito dietro."
-    },
-    {
-     "nome": "Reverse pec deck (deltoide posteriore)",
-     "serie": 2,
-     "min": 15,
-     "max": 15,
-     "lato": false,
-     "rec": "1'",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "pesi",
-     "note": "Faccia allo schienale, braccia quasi tese, apri fino all'altezza delle spalle. Postura e spalle."
-    },
-    {
-     "nome": "Curl a martello al cavo (corda)",
-     "serie": 2,
-     "min": 12,
-     "max": 15,
-     "lato": false,
-     "rec": "1'",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "pesi",
-     "note": "Palmi che si guardano, gomiti fermi."
-    },
-    {
-     "nome": "Pallof press in ginocchio con tenuta",
-     "serie": 3,
-     "min": 8,
-     "max": 8,
-     "lato": true,
-     "rec": "",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "addome",
-     "note": "In ginocchio di fianco al cavo, spingi avanti e tieni 3\" a braccia tese senza ruotare."
-    },
-    {
-     "nome": "Crunch alla macchina (abdominal)",
-     "serie": 3,
-     "min": 10,
-     "max": 12,
-     "lato": false,
-     "rec": "45\"",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "addome",
-     "note": "Più carico rispetto alla Scheda 1, ritorno in 3\"."
-    }
-   ]
-  },
-  {
-   "id": "2C",
-   "nome": "Completo",
-   "cardio": "Tapis roulant in salita progressiva · 15': Parti dal 5% a 5,5 km/h e aumenta la pendenza dell'1% ogni 2' fino al 12%, poi 1' piano.",
-   "esercizi": [
-    {
-     "nome": "Leg press piedi alti e larghi",
-     "serie": 3,
-     "min": 10,
-     "max": 12,
-     "lato": false,
-     "rec": "2'",
-     "unita": "kg",
-     "inc": 5,
-     "gruppo": "pesi",
-     "note": "Piedi in alto sulla pedana e più larghi: lavorano di più glutei e femorali."
-    },
-    {
-     "nome": "Dip assistiti alla macchina",
-     "serie": 3,
-     "min": 8,
-     "max": 12,
-     "lato": false,
-     "rec": "1'30\"",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "pesi",
-     "note": "Busto leggermente in avanti, scendi finché le braccia sono a 90°. Più contrappeso = più facile."
-    },
-    {
-     "nome": "Pulley basso presa larga (barra lunga)",
-     "serie": 3,
-     "min": 10,
-     "max": 12,
-     "lato": false,
-     "rec": "1'30\"",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "pesi",
-     "note": "Tira verso il petto basso aprendo i gomiti: lavora la parte alta della schiena."
-    },
-    {
-     "nome": "Pullover al cavo alto (corda)",
-     "serie": 2,
-     "min": 12,
-     "max": 15,
-     "lato": false,
-     "rec": "1'",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "pesi",
-     "note": "Braccia quasi tese, porta la corda dall'alto fino alle cosce. Dorsali senza coinvolgere i bicipiti."
-    },
-    {
-     "nome": "Abductor machine (busto in avanti)",
-     "serie": 2,
-     "min": 15,
-     "max": 15,
-     "lato": false,
-     "rec": "1'",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "pesi",
-     "note": "Busto inclinato in avanti, apri le gambe. Gluteo medio: stabilità nei cambi di direzione."
-    },
-    {
-     "nome": "Face pull al cavo (corda)",
-     "serie": 3,
-     "min": 15,
-     "max": 15,
-     "lato": false,
-     "rec": "1'",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "pesi",
-     "note": "Come nella Scheda 1, aggiungendo una rotazione delle mani verso l'alto alla fine."
-    },
-    {
-     "nome": "Calf seduto",
-     "serie": 3,
-     "min": 12,
-     "max": 15,
-     "lato": false,
-     "rec": "1'",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "pesi",
-     "note": "Pausa di 1\" in basso e in alto."
-    },
-    {
-     "nome": "Woodchopper al cavo (basso → alto)",
-     "serie": 3,
-     "min": 10,
-     "max": 10,
-     "lato": true,
-     "rec": "",
-     "unita": "kg",
-     "inc": 2.5,
-     "gruppo": "addome",
-     "note": "Al contrario della Scheda 1: dal ginocchio verso la spalla opposta, ruotando anche e busto."
-    },
-    {
-     "nome": "Ab wheel (rotella) in ginocchio",
-     "serie": 3,
-     "min": 8,
-     "max": 10,
-     "lato": false,
-     "rec": "45\"",
-     "unita": "rip",
-     "inc": null,
-     "gruppo": "addome",
-     "note": "Avanza solo finché riesci a non inarcare la schiena. All'inizio vai poco lontano."
-    }
-   ]
-  }
- ]
-};
+const SCHEDE_BREVI = [
+ {
+  "id": "1A",
+  "nome": "Spinta + quadricipiti",
+  "cardio": "Vogatore a intervalli · 10': 3' facile → 5 × (30\" forte + 30\" facile) → 2' facile. Forte = 8/10 di sforzo.",
+  "riscaldamento": [
+   "Vogatore leggero | 4' | sforzo 3-4 su 10",
+   "Cerchi con le braccia | 10 avanti + 10 indietro",
+   "Squat a corpo libero lenti | 10",
+   "Face pull leggero al cavo | 15 | attiva le spalle prima della spinta",
+   "Leg press: serie di avvicinamento | 10 al 40% · 6 al 70%",
+   "Chest press: serie di avvicinamento | 8 al 50%"
+  ],
+  "esercizi": [
+   {
+    "nome": "Leg press",
+    "serie": 3,
+    "min": 10,
+    "max": 12,
+    "lato": false,
+    "rec": "2'",
+    "unita": "kg",
+    "inc": 5,
+    "gruppo": "pesi",
+    "note": "Piedi a larghezza spalle a metà pedana. Scendi finché il bacino non si stacca dallo schienale, non bloccare le ginocchia in alto."
+   },
+   {
+    "nome": "Chest press (macchina)",
+    "serie": 3,
+    "min": 8,
+    "max": 12,
+    "lato": false,
+    "rec": "2'",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Impugnature all'altezza del petto, scapole indietro e in basso. 2\" in discesa."
+   },
+   {
+    "nome": "Lat machine presa larga",
+    "serie": 3,
+    "min": 10,
+    "max": 12,
+    "lato": false,
+    "rec": "1'30\"",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Porta la barra al petto alto guidando con i gomiti, non dondolare col busto."
+   },
+   {
+    "nome": "Leg curl seduto",
+    "serie": 2,
+    "min": 10,
+    "max": 12,
+    "lato": false,
+    "rec": "1'",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Ginocchio allineato al perno della macchina. Ritorno lento (2-3\")."
+   },
+   {
+    "nome": "Alzate laterali al cavo (1 braccio)",
+    "serie": 2,
+    "min": 12,
+    "max": 15,
+    "lato": false,
+    "rec": "",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Superserie con l'esercizio sotto: fallo e passa subito al successivo, poi recupera. Cavo basso dietro di te, porta il gomito fino all'altezza della spalla. Carico leggero, niente slanci."
+   },
+   {
+    "nome": "Pushdown tricipiti al cavo (corda)",
+    "serie": 2,
+    "min": 12,
+    "max": 15,
+    "lato": false,
+    "rec": "1'",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Gomiti fermi ai fianchi, apri la corda in fondo."
+   },
+   {
+    "nome": "Crunch al cavo in ginocchio",
+    "serie": 3,
+    "min": 12,
+    "max": 15,
+    "lato": false,
+    "rec": "45\"",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "addome",
+    "note": "Arrotola la schiena portando i gomiti verso le cosce: deve lavorare l'addome, non le braccia."
+   }
+  ]
+ },
+ {
+  "id": "1B",
+  "nome": "Tirata + catena posteriore",
+  "cardio": "Technogym Ride · zona 2 · 10': ritmo costante a cui riesci a parlare a frasi brevi (5-6/10), cadenza 85-95.",
+  "riscaldamento": [
+   "Ride leggero | 4' | sforzo 3-4 su 10",
+   "Cat-cow | 8 lente",
+   "Good morning a corpo libero | 10 | bacino indietro, schiena dritta",
+   "Glute bridge a terra | 12 | 2\" in alto",
+   "Hip thrust: serie di avvicinamento | 10 al 40% · 6 al 70%",
+   "Shoulder press: serie di avvicinamento | 8 al 50%"
+  ],
+  "esercizi": [
+   {
+    "nome": "Hip thrust (macchina o multipower)",
+    "serie": 3,
+    "min": 10,
+    "max": 12,
+    "lato": false,
+    "rec": "2'",
+    "unita": "kg",
+    "inc": 5,
+    "gruppo": "pesi",
+    "note": "Mento verso il petto, spingi con i talloni, stringi i glutei 1\" in alto senza inarcare la schiena."
+   },
+   {
+    "nome": "Pulley basso presa stretta",
+    "serie": 3,
+    "min": 10,
+    "max": 12,
+    "lato": false,
+    "rec": "1'30\"",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Busto fermo e dritto, tira verso l'ombelico e stringi le scapole."
+   },
+   {
+    "nome": "Shoulder press (macchina)",
+    "serie": 3,
+    "min": 8,
+    "max": 12,
+    "lato": false,
+    "rec": "1'30\"",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Schiena appoggiata, impugnature partono all'altezza del mento."
+   },
+   {
+    "nome": "Leg extension",
+    "serie": 2,
+    "min": 12,
+    "max": 15,
+    "lato": false,
+    "rec": "1'",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "1\" di pausa in alto, discesa controllata."
+   },
+   {
+    "nome": "Pectoral machine / croci ai cavi",
+    "serie": 2,
+    "min": 12,
+    "max": 15,
+    "lato": false,
+    "rec": "",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Superserie con l'esercizio sotto: fallo e passa subito al successivo, poi recupera. Gomiti leggermente piegati e fissi, movimento ad abbraccio."
+   },
+   {
+    "nome": "Curl bicipiti al cavo (barra)",
+    "serie": 2,
+    "min": 12,
+    "max": 15,
+    "lato": false,
+    "rec": "1'",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Gomiti fermi, discesa lenta."
+   },
+   {
+    "nome": "Pallof press al cavo",
+    "serie": 3,
+    "min": 10,
+    "max": 10,
+    "lato": true,
+    "rec": "45\"",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "addome",
+    "note": "Cavo all'altezza del petto, di fianco alla macchina: spingi le mani avanti senza farti ruotare, 2\" di tenuta. Anti-rotazione, utile per il tennis."
+   }
+  ]
+ },
+ {
+  "id": "1C",
+  "nome": "Completo",
+  "cardio": "Tapis roulant in salita · 10': pendenza 10-12%, 5-6 km/h, senza tenerti ai corrimano.",
+  "riscaldamento": [
+   "Tapis roulant in salita | 4' | passo tranquillo",
+   "World's greatest stretch | 3 per lato",
+   "Affondi laterali | 6 per lato",
+   "Cerchi con le braccia | 10 avanti + 10 indietro",
+   "Hack squat: serie di avvicinamento | 10 al 40% · 6 al 70%",
+   "Chest press inclinata: serie di avvicinamento | 8 al 50%"
+  ],
+  "esercizi": [
+   {
+    "nome": "Hack squat (o squat al multipower)",
+    "serie": 3,
+    "min": 8,
+    "max": 10,
+    "lato": false,
+    "rec": "2'",
+    "unita": "kg",
+    "inc": 5,
+    "gruppo": "pesi",
+    "note": "Scendi almeno con le cosce parallele, ginocchia nella direzione delle punte."
+   },
+   {
+    "nome": "Chest press inclinata (macchina o multipower)",
+    "serie": 3,
+    "min": 8,
+    "max": 12,
+    "lato": false,
+    "rec": "1'30\"",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Inclinazione 30°, porta il carico verso il petto alto."
+   },
+   {
+    "nome": "Rematore alla macchina (low row / T-bar)",
+    "serie": 3,
+    "min": 10,
+    "max": 12,
+    "lato": false,
+    "rec": "1'30\"",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Petto appoggiato, tira coi gomiti vicino al corpo."
+   },
+   {
+    "nome": "Lat machine presa neutra/stretta",
+    "serie": 2,
+    "min": 10,
+    "max": 12,
+    "lato": false,
+    "rec": "1'30\"",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Tira verso lo sterno, petto in fuori."
+   },
+   {
+    "nome": "Face pull al cavo (corda)",
+    "serie": 2,
+    "min": 15,
+    "max": 15,
+    "lato": false,
+    "rec": "",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Superserie con l'esercizio sotto: fallo e passa subito al successivo, poi recupera. Cavo all'altezza degli occhi, tira verso la fronte aprendo i gomiti. Salute delle spalle."
+   },
+   {
+    "nome": "Calf alla macchina",
+    "serie": 2,
+    "min": 12,
+    "max": 15,
+    "lato": false,
+    "rec": "1'",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Allungamento completo in basso (1\" di pausa), poi sali sulle punte."
+   },
+   {
+    "nome": "Woodchopper al cavo (alto → basso)",
+    "serie": 3,
+    "min": 10,
+    "max": 10,
+    "lato": true,
+    "rec": "45\"",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "addome",
+    "note": "Ruota busto e anche insieme, braccia quasi tese. Gesto simile al dritto/rovescio."
+   }
+  ]
+ },
+ {
+  "id": "2A",
+  "nome": "Spinta + quadricipiti",
+  "cardio": "Technogym Ride a intervalli · 10': 3' facile → 4 × (40\" forte + 50\" facile) → 1' facile.",
+  "riscaldamento": [
+   "Ride leggero | 4' | sforzo 3-4 su 10",
+   "Ginocchio al muro (caviglia) | 8 per lato",
+   "Affondi indietro alternati | 6 per lato",
+   "Piegamenti | 8-10",
+   "Squat al multipower: serie di avvicinamento | solo bilanciere ×10 · 50% ×6 · 75% ×3",
+   "Panca al multipower: serie di avvicinamento | 50% ×8 · 75% ×3"
+  ],
+  "esercizi": [
+   {
+    "nome": "Squat al multipower (o pendulum squat)",
+    "serie": 3,
+    "min": 6,
+    "max": 10,
+    "lato": false,
+    "rec": "2'",
+    "unita": "kg",
+    "inc": 5,
+    "gruppo": "pesi",
+    "note": "Piedi leggermente avanti rispetto al bilanciere, scendi fino alle cosce parallele, risali spingendo con tutto il piede."
+   },
+   {
+    "nome": "Panca piana al multipower (o chest press convergente)",
+    "serie": 3,
+    "min": 6,
+    "max": 10,
+    "lato": false,
+    "rec": "2'",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Bilanciere che scende sulla parte bassa del petto, gomiti a 45° dal busto, scapole strette."
+   },
+   {
+    "nome": "Lat machine presa inversa (supina)",
+    "serie": 3,
+    "min": 8,
+    "max": 12,
+    "lato": false,
+    "rec": "1'30\"",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Mani a larghezza spalle, palmi verso di te: tira fino al mento. Lavora molto anche il bicipite."
+   },
+   {
+    "nome": "Affondi bulgari al multipower",
+    "serie": 2,
+    "min": 10,
+    "max": 10,
+    "lato": true,
+    "rec": "1'",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Piede dietro su una panca, scendi in verticale. Inizia senza carico o col solo bilanciere. Equilibrio e forza su una gamba: ottimo per il tennis."
+   },
+   {
+    "nome": "Alzate laterali alla macchina",
+    "serie": 2,
+    "min": 12,
+    "max": 15,
+    "lato": false,
+    "rec": "",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Superserie con l'esercizio sotto: fallo e passa subito al successivo, poi recupera. Gomiti contro i cuscinetti, sali fino all'altezza delle spalle, 1\" di pausa."
+   },
+   {
+    "nome": "French press al cavo sopra la testa (corda)",
+    "serie": 2,
+    "min": 12,
+    "max": 15,
+    "lato": false,
+    "rec": "1'",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Di spalle al cavo, gomiti fermi vicino alla testa, distendi le braccia in avanti-alto."
+   },
+   {
+    "nome": "Knee raise alla sbarra",
+    "serie": 3,
+    "min": 8,
+    "max": 12,
+    "lato": false,
+    "rec": "45\"",
+    "unita": "rip",
+    "inc": null,
+    "gruppo": "addome",
+    "note": "Appeso alla sbarra, porta le ginocchia al petto arrotolando il bacino. Se è troppo difficile, torna alla sedia romana."
+   }
+  ]
+ },
+ {
+  "id": "2B",
+  "nome": "Tirata + catena posteriore",
+  "cardio": "Vogatore zona 2 · 10': ritmo costante 22-24 colpi al minuto, sforzo 5-6/10.",
+  "riscaldamento": [
+   "Vogatore leggero | 4' | sforzo 3-4 su 10",
+   "Cat-cow | 8 lente",
+   "Good morning a corpo libero | 10",
+   "Pass-through con bastone o elastico | 10",
+   "Stacco rumeno al multipower: serie di avvicinamento | solo bilanciere ×10 · 50% ×6 · 75% ×3",
+   "Military press: serie di avvicinamento | 50% ×8"
+  ],
+  "esercizi": [
+   {
+    "nome": "Stacco rumeno al multipower",
+    "serie": 3,
+    "min": 8,
+    "max": 10,
+    "lato": false,
+    "rec": "2'",
+    "unita": "kg",
+    "inc": 5,
+    "gruppo": "pesi",
+    "note": "Ginocchia leggermente piegate, spingi il bacino indietro tenendo la schiena dritta finché senti tirare i femorali, poi risali stringendo i glutei."
+   },
+   {
+    "nome": "Lat machine monobraccio al cavo alto",
+    "serie": 3,
+    "min": 10,
+    "max": 12,
+    "lato": true,
+    "rec": "1'",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "In ginocchio o seduto, tira il gomito verso il fianco. Corregge le differenze tra lato destro e sinistro."
+   },
+   {
+    "nome": "Military press seduto al multipower",
+    "serie": 3,
+    "min": 8,
+    "max": 10,
+    "lato": false,
+    "rec": "1'30\"",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Panca quasi verticale, bilanciere che scende davanti al mento, addome contratto."
+   },
+   {
+    "nome": "Rematore al cavo basso monobraccio",
+    "serie": 2,
+    "min": 10,
+    "max": 12,
+    "lato": true,
+    "rec": "1'",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Ruota leggermente il busto in allungamento e tira portando il gomito dietro."
+   },
+   {
+    "nome": "Reverse pec deck (deltoide posteriore)",
+    "serie": 2,
+    "min": 15,
+    "max": 15,
+    "lato": false,
+    "rec": "",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Superserie con l'esercizio sotto: fallo e passa subito al successivo, poi recupera. Faccia allo schienale, braccia quasi tese, apri fino all'altezza delle spalle. Postura e spalle."
+   },
+   {
+    "nome": "Curl a martello al cavo (corda)",
+    "serie": 2,
+    "min": 12,
+    "max": 15,
+    "lato": false,
+    "rec": "1'",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Palmi che si guardano, gomiti fermi."
+   },
+   {
+    "nome": "Pallof press in ginocchio con tenuta",
+    "serie": 3,
+    "min": 8,
+    "max": 8,
+    "lato": true,
+    "rec": "45\"",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "addome",
+    "note": "In ginocchio di fianco al cavo, spingi avanti e tieni 3\" a braccia tese senza ruotare."
+   }
+  ]
+ },
+ {
+  "id": "2C",
+  "nome": "Completo",
+  "cardio": "Tapis roulant in salita progressiva · 10': parti dal 5% a 5,5 km/h e aumenta di 1% ogni minuto fino al 12%.",
+  "riscaldamento": [
+   "Tapis roulant in salita | 4' | passo tranquillo",
+   "World's greatest stretch | 3 per lato",
+   "Slanci laterali della gamba in piedi | 12 per lato",
+   "Face pull leggero al cavo | 15",
+   "Leg press: serie di avvicinamento | 10 al 40% · 6 al 70%",
+   "Dip assistiti: serie di avvicinamento | 8 con molto contrappeso"
+  ],
+  "esercizi": [
+   {
+    "nome": "Leg press piedi alti e larghi",
+    "serie": 3,
+    "min": 10,
+    "max": 12,
+    "lato": false,
+    "rec": "2'",
+    "unita": "kg",
+    "inc": 5,
+    "gruppo": "pesi",
+    "note": "Piedi in alto sulla pedana e più larghi: lavorano di più glutei e femorali."
+   },
+   {
+    "nome": "Dip assistiti alla macchina",
+    "serie": 3,
+    "min": 8,
+    "max": 12,
+    "lato": false,
+    "rec": "1'30\"",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Busto leggermente in avanti, scendi finché le braccia sono a 90°. Più contrappeso = più facile."
+   },
+   {
+    "nome": "Pulley basso presa larga (barra lunga)",
+    "serie": 3,
+    "min": 10,
+    "max": 12,
+    "lato": false,
+    "rec": "1'30\"",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Tira verso il petto basso aprendo i gomiti: lavora la parte alta della schiena."
+   },
+   {
+    "nome": "Abductor machine (busto in avanti)",
+    "serie": 2,
+    "min": 15,
+    "max": 15,
+    "lato": false,
+    "rec": "",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Superserie con l'esercizio sotto: fallo e passa subito al successivo, poi recupera. Busto inclinato in avanti, apri le gambe. Gluteo medio: stabilità nei cambi di direzione."
+   },
+   {
+    "nome": "Face pull al cavo (corda)",
+    "serie": 2,
+    "min": 15,
+    "max": 15,
+    "lato": false,
+    "rec": "1'",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Come nella Scheda 1, aggiungendo una rotazione delle mani verso l'alto alla fine."
+   },
+   {
+    "nome": "Calf seduto",
+    "serie": 2,
+    "min": 12,
+    "max": 15,
+    "lato": false,
+    "rec": "1'",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Pausa di 1\" in basso e in alto."
+   },
+   {
+    "nome": "Ab wheel (rotella) in ginocchio",
+    "serie": 3,
+    "min": 8,
+    "max": 10,
+    "lato": false,
+    "rec": "45\"",
+    "unita": "rip",
+    "inc": null,
+    "gruppo": "addome",
+    "note": "Avanza solo finché riesci a non inarcare la schiena. All'inizio vai poco lontano."
+   }
+  ]
+ }
+];
+const SCHEDE_COMPLETE = [
+ {
+  "id": "1A",
+  "nome": "Spinta + quadricipiti",
+  "cardio": "Vogatore a intervalli · 15': 4' facile → 6 × (30\" forte + 60\" facile) → 2' defaticamento. Forte = 8/10 di sforzo, spinta prima con le gambe.",
+  "esercizi": [
+   {
+    "nome": "Leg press",
+    "serie": 3,
+    "min": 10,
+    "max": 12,
+    "lato": false,
+    "rec": "2'",
+    "unita": "kg",
+    "inc": 5,
+    "gruppo": "pesi",
+    "note": "Piedi a larghezza spalle a metà pedana. Scendi finché il bacino non si stacca dallo schienale, non bloccare le ginocchia in alto."
+   },
+   {
+    "nome": "Chest press (macchina)",
+    "serie": 3,
+    "min": 8,
+    "max": 12,
+    "lato": false,
+    "rec": "2'",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Impugnature all'altezza del petto, scapole indietro e in basso. 2\" in discesa."
+   },
+   {
+    "nome": "Lat machine presa larga",
+    "serie": 3,
+    "min": 10,
+    "max": 12,
+    "lato": false,
+    "rec": "1'30\"",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Porta la barra al petto alto guidando con i gomiti, non dondolare col busto."
+   },
+   {
+    "nome": "Leg curl seduto",
+    "serie": 3,
+    "min": 10,
+    "max": 12,
+    "lato": false,
+    "rec": "1'30\"",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Ginocchio allineato al perno della macchina. Ritorno lento (2-3\")."
+   },
+   {
+    "nome": "Alzate laterali al cavo (1 braccio)",
+    "serie": 3,
+    "min": 12,
+    "max": 15,
+    "lato": false,
+    "rec": "1'",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Cavo basso dietro di te, porta il gomito fino all'altezza della spalla. Carico leggero, niente slanci."
+   },
+   {
+    "nome": "Pushdown tricipiti al cavo (corda)",
+    "serie": 2,
+    "min": 12,
+    "max": 15,
+    "lato": false,
+    "rec": "1'",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Gomiti fermi ai fianchi, apri la corda in fondo."
+   },
+   {
+    "nome": "Crunch al cavo in ginocchio",
+    "serie": 3,
+    "min": 12,
+    "max": 15,
+    "lato": false,
+    "rec": "",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "addome",
+    "note": "Arrotola la schiena portando i gomiti verso le cosce: deve lavorare l'addome, non le braccia."
+   },
+   {
+    "nome": "Leg raise alla sedia romana",
+    "serie": 3,
+    "min": 10,
+    "max": 12,
+    "lato": false,
+    "rec": "45\"",
+    "unita": "rip",
+    "inc": null,
+    "gruppo": "addome",
+    "note": "Avambracci sugli appoggi, porta le ginocchia al petto arrotolando il bacino, scendi lento senza dondolare. Quando arrivi a 15, fallo a gambe tese."
+   }
+  ],
+  "riscaldamento": [
+   "Ride o vogatore leggero | 5' | sforzo 3-4 su 10, solo per scaldarsi",
+   "Cerchi con le braccia | 10 avanti + 10 indietro",
+   "Rotazioni del busto in piedi | 10 per lato",
+   "Squat a corpo libero lenti | 10 | scendi in 3 secondi",
+   "Affondi indietro alternati | 5 per lato",
+   "Piegamenti con le mani su una panca | 10",
+   "Face pull leggero al cavo | 15 | attiva le spalle prima della spinta",
+   "Leg press: serie di avvicinamento | 10 al 40% · 6 al 70%",
+   "Chest press: serie di avvicinamento | 8 al 50%"
+  ]
+ },
+ {
+  "id": "1B",
+  "nome": "Tirata + catena posteriore",
+  "cardio": "Technogym Ride · zona 2 · 15': Ritmo costante a cui riesci a parlare a frasi brevi (sforzo 5-6/10), cadenza 85-95 rpm. Ideale anche la sera dopo cena.",
+  "esercizi": [
+   {
+    "nome": "Hip thrust (macchina o multipower)",
+    "serie": 3,
+    "min": 10,
+    "max": 12,
+    "lato": false,
+    "rec": "2'",
+    "unita": "kg",
+    "inc": 5,
+    "gruppo": "pesi",
+    "note": "Mento verso il petto, spingi con i talloni, stringi i glutei 1\" in alto senza inarcare la schiena."
+   },
+   {
+    "nome": "Pulley basso presa stretta",
+    "serie": 3,
+    "min": 10,
+    "max": 12,
+    "lato": false,
+    "rec": "1'30\"",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Busto fermo e dritto, tira verso l'ombelico e stringi le scapole."
+   },
+   {
+    "nome": "Shoulder press (macchina)",
+    "serie": 3,
+    "min": 8,
+    "max": 12,
+    "lato": false,
+    "rec": "2'",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Schiena appoggiata, impugnature partono all'altezza del mento."
+   },
+   {
+    "nome": "Leg extension",
+    "serie": 3,
+    "min": 12,
+    "max": 15,
+    "lato": false,
+    "rec": "1'30\"",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "1\" di pausa in alto, discesa controllata."
+   },
+   {
+    "nome": "Pectoral machine / croci ai cavi",
+    "serie": 2,
+    "min": 12,
+    "max": 15,
+    "lato": false,
+    "rec": "1'",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Gomiti leggermente piegati e fissi, movimento ad abbraccio."
+   },
+   {
+    "nome": "Curl bicipiti al cavo (barra)",
+    "serie": 2,
+    "min": 12,
+    "max": 15,
+    "lato": false,
+    "rec": "1'",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Gomiti fermi, discesa lenta."
+   },
+   {
+    "nome": "Crunch alla macchina (abdominal)",
+    "serie": 3,
+    "min": 12,
+    "max": 15,
+    "lato": false,
+    "rec": "",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "addome",
+    "note": "Espira mentre chiudi, pensa a portare lo sterno verso il bacino. Ritorno lento."
+   },
+   {
+    "nome": "Pallof press al cavo",
+    "serie": 3,
+    "min": 10,
+    "max": 10,
+    "lato": true,
+    "rec": "45\"",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "addome",
+    "note": "Cavo all'altezza del petto, di fianco alla macchina: spingi le mani avanti senza farti ruotare, 2\" di tenuta. Anti-rotazione, utile per il tennis."
+   }
+  ],
+  "riscaldamento": [
+   "Vogatore leggero | 5' | sforzo 3-4 su 10",
+   "Cat-cow | 8 lente",
+   "Good morning a corpo libero | 10 | mani dietro la testa, bacino indietro",
+   "Glute bridge a terra | 12 | 2\" di tenuta in alto",
+   "Pass-through con bastone o elastico | 10 | braccia tese da davanti a dietro",
+   "Pulley braccia tese leggero | 12",
+   "Hip thrust: serie di avvicinamento | 10 al 40% · 6 al 70%",
+   "Shoulder press: serie di avvicinamento | 8 al 50%"
+  ]
+ },
+ {
+  "id": "1C",
+  "nome": "Completo",
+  "cardio": "Tapis roulant in salita · 15': Camminata veloce: pendenza 8-12%, 5-6 km/h, senza tenerti ai corrimano. Basso impatto, brucia bene.",
+  "esercizi": [
+   {
+    "nome": "Hack squat (o squat al multipower)",
+    "serie": 3,
+    "min": 8,
+    "max": 10,
+    "lato": false,
+    "rec": "2'",
+    "unita": "kg",
+    "inc": 5,
+    "gruppo": "pesi",
+    "note": "Scendi almeno con le cosce parallele, ginocchia nella direzione delle punte."
+   },
+   {
+    "nome": "Chest press inclinata (macchina o multipower)",
+    "serie": 3,
+    "min": 8,
+    "max": 12,
+    "lato": false,
+    "rec": "2'",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Inclinazione 30°, porta il carico verso il petto alto."
+   },
+   {
+    "nome": "Rematore alla macchina (low row / T-bar)",
+    "serie": 3,
+    "min": 10,
+    "max": 12,
+    "lato": false,
+    "rec": "1'30\"",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Petto appoggiato, tira coi gomiti vicino al corpo."
+   },
+   {
+    "nome": "Lat machine presa neutra/stretta",
+    "serie": 3,
+    "min": 10,
+    "max": 12,
+    "lato": false,
+    "rec": "1'30\"",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Tira verso lo sterno, petto in fuori."
+   },
+   {
+    "nome": "Calf alla macchina",
+    "serie": 3,
+    "min": 12,
+    "max": 15,
+    "lato": false,
+    "rec": "1'",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Allungamento completo in basso (1\" di pausa), poi sali sulle punte."
+   },
+   {
+    "nome": "Face pull al cavo (corda)",
+    "serie": 3,
+    "min": 15,
+    "max": 15,
+    "lato": false,
+    "rec": "1'",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Cavo all'altezza degli occhi, tira verso la fronte aprendo i gomiti. Salute delle spalle."
+   },
+   {
+    "nome": "Woodchopper al cavo (alto → basso)",
+    "serie": 3,
+    "min": 10,
+    "max": 10,
+    "lato": true,
+    "rec": "",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "addome",
+    "note": "Ruota busto e anche insieme, braccia quasi tese. Gesto simile al dritto/rovescio."
+   },
+   {
+    "nome": "Reverse crunch su panca",
+    "serie": 3,
+    "min": 12,
+    "max": 15,
+    "lato": false,
+    "rec": "45\"",
+    "unita": "rip",
+    "inc": null,
+    "gruppo": "addome",
+    "note": "Supino, mani dietro la testa che tengono la panca: porta le ginocchia al petto staccando il bacino. Niente slancio."
+   }
+  ],
+  "riscaldamento": [
+   "Tapis roulant in salita | 5' | pendenza 6-8%, passo tranquillo",
+   "World's greatest stretch | 3 per lato",
+   "Squat profondo tenuto | 30\" | tieniti a qualcosa se serve",
+   "Affondi laterali | 6 per lato",
+   "Cerchi con le braccia | 10 avanti + 10 indietro",
+   "Face pull leggero al cavo | 15",
+   "Hack squat: serie di avvicinamento | 10 al 40% · 6 al 70%",
+   "Chest press inclinata: serie di avvicinamento | 8 al 50%"
+  ]
+ },
+ {
+  "id": "2A",
+  "nome": "Spinta + quadricipiti",
+  "cardio": "Technogym Ride a intervalli · 15': 4' facile → 6 × (40\" forte + 80\" facile) → 2' defaticamento. Sui «forte» alza la resistenza, non solo la cadenza.",
+  "esercizi": [
+   {
+    "nome": "Squat al multipower (o pendulum squat)",
+    "serie": 3,
+    "min": 6,
+    "max": 10,
+    "lato": false,
+    "rec": "2'",
+    "unita": "kg",
+    "inc": 5,
+    "gruppo": "pesi",
+    "note": "Piedi leggermente avanti rispetto al bilanciere, scendi fino alle cosce parallele, risali spingendo con tutto il piede."
+   },
+   {
+    "nome": "Panca piana al multipower (o chest press convergente)",
+    "serie": 3,
+    "min": 6,
+    "max": 10,
+    "lato": false,
+    "rec": "2'",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Bilanciere che scende sulla parte bassa del petto, gomiti a 45° dal busto, scapole strette."
+   },
+   {
+    "nome": "Lat machine presa inversa (supina)",
+    "serie": 3,
+    "min": 8,
+    "max": 12,
+    "lato": false,
+    "rec": "1'30\"",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Mani a larghezza spalle, palmi verso di te: tira fino al mento. Lavora molto anche il bicipite."
+   },
+   {
+    "nome": "Affondi bulgari al multipower",
+    "serie": 2,
+    "min": 10,
+    "max": 10,
+    "lato": true,
+    "rec": "1'30\"",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Piede dietro su una panca, scendi in verticale. Inizia senza carico o col solo bilanciere. Equilibrio e forza su una gamba: ottimo per il tennis."
+   },
+   {
+    "nome": "Leg curl sdraiato",
+    "serie": 3,
+    "min": 10,
+    "max": 12,
+    "lato": false,
+    "rec": "1'30\"",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Bacino schiacciato sulla panca, non sollevarlo mentre chiudi."
+   },
+   {
+    "nome": "Alzate laterali alla macchina",
+    "serie": 3,
+    "min": 12,
+    "max": 15,
+    "lato": false,
+    "rec": "1'",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Gomiti contro i cuscinetti, sali fino all'altezza delle spalle, 1\" di pausa."
+   },
+   {
+    "nome": "French press al cavo sopra la testa (corda)",
+    "serie": 2,
+    "min": 12,
+    "max": 15,
+    "lato": false,
+    "rec": "1'",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Di spalle al cavo, gomiti fermi vicino alla testa, distendi le braccia in avanti-alto."
+   },
+   {
+    "nome": "Crunch al cavo in ginocchio",
+    "serie": 3,
+    "min": 10,
+    "max": 12,
+    "lato": false,
+    "rec": "",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "addome",
+    "note": "Come nella Scheda 1 ma con più carico: 2\" di tenuta in basso."
+   },
+   {
+    "nome": "Knee raise alla sbarra",
+    "serie": 3,
+    "min": 8,
+    "max": 12,
+    "lato": false,
+    "rec": "45\"",
+    "unita": "rip",
+    "inc": null,
+    "gruppo": "addome",
+    "note": "Appeso alla sbarra, porta le ginocchia al petto arrotolando il bacino. Se è troppo difficile, torna alla sedia romana."
+   }
+  ],
+  "riscaldamento": [
+   "Ride leggero | 5' | sforzo 3-4 su 10",
+   "Ginocchio al muro (caviglia) | 8 per lato",
+   "Squat a corpo libero lenti | 10",
+   "Affondi indietro alternati | 6 per lato",
+   "Piegamenti | 8-10",
+   "Cerchi con le braccia | 10 avanti + 10 indietro",
+   "Squat al multipower: serie di avvicinamento | solo bilanciere ×10 · 50% ×6 · 75% ×3",
+   "Panca al multipower: serie di avvicinamento | 50% ×8 · 75% ×3"
+  ]
+ },
+ {
+  "id": "2B",
+  "nome": "Tirata + catena posteriore",
+  "cardio": "Vogatore zona 2 · 15': Ritmo costante 22-24 colpi/min, sforzo 5-6/10. Cerca di tenere lo stesso passo (tempo ai 500 m) per tutto il tempo.",
+  "esercizi": [
+   {
+    "nome": "Stacco rumeno al multipower",
+    "serie": 3,
+    "min": 8,
+    "max": 10,
+    "lato": false,
+    "rec": "2'",
+    "unita": "kg",
+    "inc": 5,
+    "gruppo": "pesi",
+    "note": "Ginocchia leggermente piegate, spingi il bacino indietro tenendo la schiena dritta finché senti tirare i femorali, poi risali stringendo i glutei."
+   },
+   {
+    "nome": "Lat machine monobraccio al cavo alto",
+    "serie": 3,
+    "min": 10,
+    "max": 12,
+    "lato": true,
+    "rec": "1'",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "In ginocchio o seduto, tira il gomito verso il fianco. Corregge le differenze tra lato destro e sinistro."
+   },
+   {
+    "nome": "Military press seduto al multipower",
+    "serie": 3,
+    "min": 8,
+    "max": 10,
+    "lato": false,
+    "rec": "2'",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Panca quasi verticale, bilanciere che scende davanti al mento, addome contratto."
+   },
+   {
+    "nome": "Leg press monopodalica",
+    "serie": 2,
+    "min": 10,
+    "max": 12,
+    "lato": true,
+    "rec": "1'",
+    "unita": "kg",
+    "inc": 5,
+    "gruppo": "pesi",
+    "note": "Un piede al centro della pedana, carico circa metà di quello a due gambe."
+   },
+   {
+    "nome": "Rematore al cavo basso monobraccio",
+    "serie": 3,
+    "min": 10,
+    "max": 12,
+    "lato": true,
+    "rec": "1'",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Ruota leggermente il busto in allungamento e tira portando il gomito dietro."
+   },
+   {
+    "nome": "Reverse pec deck (deltoide posteriore)",
+    "serie": 2,
+    "min": 15,
+    "max": 15,
+    "lato": false,
+    "rec": "1'",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Faccia allo schienale, braccia quasi tese, apri fino all'altezza delle spalle. Postura e spalle."
+   },
+   {
+    "nome": "Curl a martello al cavo (corda)",
+    "serie": 2,
+    "min": 12,
+    "max": 15,
+    "lato": false,
+    "rec": "1'",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Palmi che si guardano, gomiti fermi."
+   },
+   {
+    "nome": "Pallof press in ginocchio con tenuta",
+    "serie": 3,
+    "min": 8,
+    "max": 8,
+    "lato": true,
+    "rec": "",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "addome",
+    "note": "In ginocchio di fianco al cavo, spingi avanti e tieni 3\" a braccia tese senza ruotare."
+   },
+   {
+    "nome": "Crunch alla macchina (abdominal)",
+    "serie": 3,
+    "min": 10,
+    "max": 12,
+    "lato": false,
+    "rec": "45\"",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "addome",
+    "note": "Più carico rispetto alla Scheda 1, ritorno in 3\"."
+   }
+  ],
+  "riscaldamento": [
+   "Vogatore leggero | 5' | sforzo 3-4 su 10",
+   "Cat-cow | 8 lente",
+   "Good morning a corpo libero | 10",
+   "Glute bridge a terra | 12 | 2\" di tenuta in alto",
+   "Pass-through con bastone o elastico | 10",
+   "Appeso alla sbarra | 20\" | spalle rilassate",
+   "Stacco rumeno al multipower: serie di avvicinamento | solo bilanciere ×10 · 50% ×6 · 75% ×3",
+   "Military press: serie di avvicinamento | 50% ×8"
+  ]
+ },
+ {
+  "id": "2C",
+  "nome": "Completo",
+  "cardio": "Tapis roulant in salita progressiva · 15': Parti dal 5% a 5,5 km/h e aumenta la pendenza dell'1% ogni 2' fino al 12%, poi 1' piano.",
+  "esercizi": [
+   {
+    "nome": "Leg press piedi alti e larghi",
+    "serie": 3,
+    "min": 10,
+    "max": 12,
+    "lato": false,
+    "rec": "2'",
+    "unita": "kg",
+    "inc": 5,
+    "gruppo": "pesi",
+    "note": "Piedi in alto sulla pedana e più larghi: lavorano di più glutei e femorali."
+   },
+   {
+    "nome": "Dip assistiti alla macchina",
+    "serie": 3,
+    "min": 8,
+    "max": 12,
+    "lato": false,
+    "rec": "1'30\"",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Busto leggermente in avanti, scendi finché le braccia sono a 90°. Più contrappeso = più facile."
+   },
+   {
+    "nome": "Pulley basso presa larga (barra lunga)",
+    "serie": 3,
+    "min": 10,
+    "max": 12,
+    "lato": false,
+    "rec": "1'30\"",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Tira verso il petto basso aprendo i gomiti: lavora la parte alta della schiena."
+   },
+   {
+    "nome": "Pullover al cavo alto (corda)",
+    "serie": 2,
+    "min": 12,
+    "max": 15,
+    "lato": false,
+    "rec": "1'",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Braccia quasi tese, porta la corda dall'alto fino alle cosce. Dorsali senza coinvolgere i bicipiti."
+   },
+   {
+    "nome": "Abductor machine (busto in avanti)",
+    "serie": 2,
+    "min": 15,
+    "max": 15,
+    "lato": false,
+    "rec": "1'",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Busto inclinato in avanti, apri le gambe. Gluteo medio: stabilità nei cambi di direzione."
+   },
+   {
+    "nome": "Face pull al cavo (corda)",
+    "serie": 3,
+    "min": 15,
+    "max": 15,
+    "lato": false,
+    "rec": "1'",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Come nella Scheda 1, aggiungendo una rotazione delle mani verso l'alto alla fine."
+   },
+   {
+    "nome": "Calf seduto",
+    "serie": 3,
+    "min": 12,
+    "max": 15,
+    "lato": false,
+    "rec": "1'",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "pesi",
+    "note": "Pausa di 1\" in basso e in alto."
+   },
+   {
+    "nome": "Woodchopper al cavo (basso → alto)",
+    "serie": 3,
+    "min": 10,
+    "max": 10,
+    "lato": true,
+    "rec": "",
+    "unita": "kg",
+    "inc": 2.5,
+    "gruppo": "addome",
+    "note": "Al contrario della Scheda 1: dal ginocchio verso la spalla opposta, ruotando anche e busto."
+   },
+   {
+    "nome": "Ab wheel (rotella) in ginocchio",
+    "serie": 3,
+    "min": 8,
+    "max": 10,
+    "lato": false,
+    "rec": "45\"",
+    "unita": "rip",
+    "inc": null,
+    "gruppo": "addome",
+    "note": "Avanza solo finché riesci a non inarcare la schiena. All'inizio vai poco lontano."
+   }
+  ],
+  "riscaldamento": [
+   "Tapis roulant in salita | 5' | pendenza 6-8%, passo tranquillo",
+   "World's greatest stretch | 3 per lato",
+   "Affondi laterali | 6 per lato",
+   "Slanci laterali della gamba in piedi | 12 per lato | tieniti a qualcosa",
+   "Piegamenti solo con le scapole | 10 | braccia tese, avvicina e allontana le scapole",
+   "Face pull leggero al cavo | 15",
+   "Leg press: serie di avvicinamento | 10 al 40% · 6 al 70%",
+   "Dip assistiti: serie di avvicinamento | 8 con molto contrappeso"
+  ]
+ }
+];
+const PROGRAMMI = { breve: SCHEDE_BREVI, completo: SCHEDE_COMPLETE };
+const DEFAULT_CFG = { v: 1, programma: 'breve', schede: JSON.parse(JSON.stringify(SCHEDE_BREVI)) };
 /* Riscaldamento di ogni allenamento: una riga per esercizio, «nome | quantità | nota».
    Si modifica anche dall'app (Scheda → Riscaldamento). */
 const DEFAULT_RISC = {
@@ -891,9 +1553,13 @@ const DEFAULT_RISC = {
  ]
 };
 const RISC_BASE = ["Cardio leggero | 5' | sforzo 3-4 su 10", "Mobilità: braccia, busto, squat a corpo libero | 10 ciascuno", "Serie di avvicinamento sul primo esercizio | 10 al 40% · 6 al 70%"];
-for (const s of DEFAULT_CFG.schede) s.riscaldamento = (DEFAULT_RISC[s.id] || RISC_BASE).slice();
+// (le schede predefinite hanno già il loro riscaldamento)
 // schede salvate prima che esistesse il riscaldamento: prendono quello predefinito
-function fixCfg(c) { for (const s of c.schede || []) if (!Array.isArray(s.riscaldamento)) s.riscaldamento = (DEFAULT_RISC[s.id] || RISC_BASE).slice(); return c; }
+function fixCfg(c) {
+  for (const s of c.schede || []) if (!Array.isArray(s.riscaldamento)) s.riscaldamento = (DEFAULT_RISC[s.id] || RISC_BASE).slice();
+  if (!c.programma) c.programma = 'completo';   // schede salvate prima delle versioni brevi
+  return c;
+}
 DEFAULT_CFG.routine = {
  stretching: [
   "Flessori dell'anca (affondo basso) | 40\" per lato | Ginocchio dietro a terra, stringi il gluteo e porta il bacino avanti.",
@@ -1022,7 +1688,7 @@ function rOggi() {
     const reps = v.r.map((x, i) => `<label class="f"><span>S${i + 1}</span><input inputmode="numeric" pattern="[0-9]*" data-n="${esc(e.nome)}" data-k="r${i}" value="${esc(x)}" placeholder="${e.min}"></label>`).join('');
     const kg = e.unita === 'kg' ? `<label class="f"><span>kg</span><input class="kg" inputmode="decimal" data-n="${esc(e.nome)}" data-k="kg" value="${esc(v.kg)}" placeholder="kg"></label>` : '';
     const rs = secRec(e.rec);
-    return `<div class="card ex"><div class="exh"><h3>${esc(e.nome)}</h3><div class="srow"><span class="sr">${esc(srTxt(e))}</span>${rs ? `<button class="tbtn" data-tm="${rs}" data-tn="${esc(e.nome)}" aria-label="Avvia recupero di ${mmss(rs)}">${CLOCK}${mmss(rs)}</button>` : ''}</div></div>
+    return `<div class="card ex"><div class="exh"><h3>${esc(e.nome)}</h3><div class="srow"><span class="sr">${esc(srTxt(e))}</span>${rs ? `<button class="tbtn" data-tm="${rs}" data-tn="${esc(e.nome)}" aria-label="Avvia recupero di ${mmss(rs)}">${CLOCK}${mmss(rs)}</button>` : e.gruppo !== 'addome' ? '<span class="ssn">superserie con il prossimo ↓</span>' : ''}</div></div>
       <div class="meta">Ultima volta: <b>${esc(lastTxt(l))}</b></div><span class="sug ${sg.cls}">${esc(sg.txt)}</span>
       <div class="inp ${e.unita === 'kg' ? '' : 'nokg'}" style="--n:${v.r.length}">${kg}${reps}</div>
       ${e.note ? `<details><summary>Come eseguirlo</summary>${esc(e.note)}</details>` : ''}</div>`;
@@ -1031,12 +1697,12 @@ function rOggi() {
   return `<div class="chips">${S.cfg.schede.map(s => `<button class="chip ${s.id === S.cur ? 'on' : ''}" data-sc="${esc(s.id)}">${esc(sigla(s))}</button>`).join('')}</div>
   ${f.id ? `<div class="card" style="border-color:var(--acc)"><b>Stai modificando l'allenamento del ${esc(fdate(f.data))}</b><div class="row" style="margin-top:8px"><button class="btn sm" data-x="annulla">Annulla modifica</button></div></div>` : ''}
   <div class="sh"><h2>${esc(sc.nome)}</h2><span class="row" style="gap:8px"><input type="date" id="fdata" value="${esc(f.data)}" aria-label="Data">${f.dataManuale && !f.id && f.data !== today() ? '<button class="btn sm" data-x="oggi">Oggi</button>' : ''}</span></div>
-  ${(sc.riscaldamento || []).length ? `<details class="card risc" id="risc" ${lsGet(RISC_KEY) === false ? '' : 'open'}><summary><b>Riscaldamento</b><span class="note">${sc.riscaldamento.length} esercizi · circa 10'</span></summary><ul>${sc.riscaldamento.map(l => { const [n, q, c] = l.split('|').map(x => x.trim()); return `<li><span>${esc(n)}${c ? `<small>${esc(c)}</small>` : ''}</span>${q ? `<b>${esc(q)}</b>` : ''}</li>`; }).join('')}</ul></details>` : ''}
+  ${(sc.riscaldamento || []).length ? `<details class="card risc" id="risc" ${lsGet(RISC_KEY) === false ? '' : 'open'}><summary><b>Riscaldamento</b><span class="note">${sc.riscaldamento.length} esercizi</span></summary><ul>${sc.riscaldamento.map(l => { const [n, q, c] = l.split('|').map(x => x.trim()); return `<li><span>${esc(n)}${c ? `<small>${esc(c)}</small>` : ''}</span>${q ? `<b>${esc(q)}</b>` : ''}</li>`; }).join('')}</ul></details>` : ''}
   <div class="pres"><span class="note">Timer</span><span class="step"><button data-ts="-15" aria-label="Togli 15 secondi">−</button><b id="tsv">${mmss(tSet())}</b><button data-ts="15" aria-label="Aggiungi 15 secondi">+</button></span><button class="tbtn go" data-tm="set" data-tn="Recupero">${CLOCK}Avvia</button></div>
   <div class="sec">Pesi</div>${pesi.map(card).join('')}
   ${addome.length ? `<div class="sec">Addominali in superserie · 45" tra un giro e l'altro</div>${addome.map(card).join('')}` : ''}
   <div class="sec">Finale</div>
-  <div class="card"><b>Cardio</b><p class="note" style="margin:4px 0 10px">${esc(sc.cardio || '—')}</p><b>Stretching 10'</b><p class="note" style="margin:4px 0 0">La lista è in «Altro».</p></div>
+  <div class="card"><b>Cardio</b><p class="note" style="margin:4px 0 10px">${esc(sc.cardio || '—')}</p><b>Stretching</b><p class="note" style="margin:4px 0 0">${S.cfg.programma === 'completo' ? '10\': tutta la lista' : '5-6\': le prime posizioni della lista'} in «Altro».</p></div>
   <label class="note" style="display:block;margin:12px 4px 4px">Note (facoltative)</label><textarea id="fnote" rows="2" placeholder="Sensazioni, macchina occupata, …">${esc(f.note)}</textarea>`;
 }
 let draftT;
@@ -1143,6 +1809,8 @@ function rSch() {
     ${S.editEx === i ? exEd(e, i) : ''}`).join('') || '<p class="note">Nessun esercizio.</p>'}
   <div class="row" style="margin-top:12px"><button class="btn sm" data-x="addex">+ Aggiungi esercizio</button></div></div>
   <div class="row" style="justify-content:space-between;margin:6px 2px 10px"><button class="btn sm bad" data-x="delsc">Elimina ${esc(sigla(sc))}</button><button class="btn sm" data-x="reset">Ripristina schede originali</button></div>
+  <div class="card"><h3 style="font-size:19px">Durata delle schede</h3><p class="note" style="margin:4px 0 10px">Cambia esercizi, recuperi, cardio e riscaldamento di 1A…2C. Restano sigle, schede create da te, colore e storico; gli esercizi in comune mantengono i progressi.</p>
+  <div class="prg">${[['breve', 'Brevi', 'circa 1 ora · 6 esercizi + addominali'], ['completo', 'Complete', 'circa 1h30 · 6-7 esercizi + 2 addominali']].map(([k, t, d]) => `<button class="prgb ${(E.cfg.programma || 'completo') === k ? 'on' : ''}" data-prog="${k}"><b>${t}</b><span>${d}</span></button>`).join('')}</div></div>
   <p class="note" style="margin:0 6px">Gli allenamenti già salvati non cambiano: se rinomini un esercizio, i suoi progressi ripartono col nuovo nome.</p>`;
 }
 
@@ -1342,6 +2010,17 @@ app.addEventListener('click', async e => {
   if (d.rt) { S.rtEdit = S.rtEdit === d.rt ? null : d.rt; render(); return; }
   if (d.esc) { S.edit.cur = d.esc; S.editEx = null; render(); return; }
   if (d.oe != null) { S.editEx = S.editEx === +d.oe ? null : +d.oe; render(); return; }
+  if (d.prog) {
+    const E = S.edit; if (!E) return;
+    if ((E.cfg.programma || 'completo') === d.prog) return toast('Stai già usando questa versione');
+    if (!(await ask(d.prog === 'breve' ? 'Passare alle schede brevi (circa 1 ora)? Esercizi, recuperi e riscaldamento di 1A…2C vengono sostituiti; sigle, schede tue, colore e storico restano.' : 'Tornare alle schede complete (circa 1h30)? Esercizi, recuperi e riscaldamento di 1A…2C vengono sostituiti; sigle, schede tue, colore e storico restano.', 'Cambia', false))) return;
+    for (const def of PROGRAMMI[d.prog]) {
+      const nuovo = clone(def), cur = E.cfg.schede.find(q => q.id === def.id);
+      if (cur) { nuovo.sigla = cur.sigla; for (const k of Object.keys(cur)) delete cur[k]; Object.assign(cur, nuovo); } else E.cfg.schede.push(nuovo);
+    }
+    E.cfg.programma = d.prog; S.cfg = E.cfg; S.edit = null; S.editEx = null;
+    await persistCfg(); toast(d.prog === 'breve' ? 'Schede brevi attive' : 'Schede complete attive'); render(); return;
+  }
   if (d.mv != null) { const sc = S.edit.cfg.schede.find(s => s.id === S.edit.cur), i = +d.mv, j = i + +d.d; [sc.esercizi[i], sc.esercizi[j]] = [sc.esercizi[j], sc.esercizi[i]]; if (S.editEx === i) S.editEx = j; else if (S.editEx === j) S.editEx = i; S.edit.dirty = true; render(); return; }
   const x = d.x; if (!x) return;
   if (x === 'annulla') { S.form = null; render(); return; }
@@ -1368,7 +2047,7 @@ app.addEventListener('click', async e => {
   if (x === 'delsc') { if (!(await ask(`Eliminare l'allenamento ${sigla(sc)}? Gli allenamenti già salvati restano nello storico.`, 'Elimina'))) return;
     E.cfg.schede = E.cfg.schede.filter(s => s !== sc); E.cur = E.cfg.schede[0] && E.cfg.schede[0].id; E.dirty = true; render(); return; }
   if (x === 'reset') { if (!(await ask('Ripristinare le schede originali? Le tue modifiche alle schede si perdono (lo storico resta).', 'Ripristina'))) return;
-    const routine = E.cfg.routine, tema = E.cfg.tema; E.cfg = clone(DEFAULT_CFG); E.cfg.routine = routine; if (tema) E.cfg.tema = tema; E.cur = E.cfg.schede[0].id; S.editEx = null; E.dirty = true; render(); return; }
+    const routine = E.cfg.routine, tema = E.cfg.tema, pr = E.cfg.programma || 'breve'; E.cfg = clone(DEFAULT_CFG); E.cfg.schede = clone(PROGRAMMI[pr]); E.cfg.programma = pr; E.cfg.routine = routine; if (tema) E.cfg.tema = tema; E.cur = E.cfg.schede[0].id; S.editEx = null; E.dirty = true; render(); return; }
   if (x === 'annullaed') { S.edit = null; S.editEx = null; render(); return; }
   if (x === 'salvaed') {
     const viste = new Set();
