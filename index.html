@@ -1685,7 +1685,15 @@ function rOggi() {
   if (!S.form || S.form.scheda !== S.cur) S.form = newForm(S.cur);
   const sc = scheda(S.cur), f = S.form;
   if (!f.dataManuale && f.data !== today()) { f.data = today(); saveDraft(); }   // la data segue il giorno, finché non la cambi tu
-  for (const e of sc.esercizi) if (!f.values[e.nome]) f.values[e.nome] = { kg: '', r: Array(e.serie).fill('') };
+  // allinea le caselle alla scheda attuale: se in «Scheda» cambi le serie, qui cambiano anche le caselle
+  // (le ripetizioni già scritte non si perdono mai)
+  for (const e of sc.esercizi) {
+    const v = f.values[e.nome] || (f.values[e.nome] = { kg: '', r: [] });
+    if (!Array.isArray(v.r)) v.r = [];
+    let piene = v.r.length; while (piene > 0 && String(v.r[piene - 1] ?? '').trim() === '') piene--;
+    const n = Math.max(1, e.serie, piene);
+    if (v.r.length !== n) v.r = Array.from({ length: n }, (_, i) => v.r[i] ?? '');
+  }
   const card = e => {
     const l = last(e.nome, f.id), sg = suggest(e, l), v = f.values[e.nome] || { kg: '', r: [] };
     const reps = v.r.map((x, i) => `<label class="f"><span>S${i + 1}</span><input inputmode="numeric" pattern="[0-9]*" data-n="${esc(e.nome)}" data-k="r${i}" value="${esc(x)}" placeholder="${e.min}"></label>`).join('');
@@ -2063,7 +2071,8 @@ app.addEventListener('click', async e => {
     for (const s of E.cfg.schede) { const names = s.esercizi.map(q => q.nome.trim()); if (names.some(n => !n)) return toast(`In ${sigla(s)} c'è un esercizio senza nome`);
       if (new Set(names).size !== names.length) return toast(`In ${sigla(s)} ci sono due esercizi con lo stesso nome`);
       for (const q of s.esercizi) { q.nome = q.nome.trim(); if (q.min > q.max) [q.min, q.max] = [q.max, q.min]; if (q.unita === 'rip') q.inc = null; } }
-    S.cfg = E.cfg; S.edit = null; S.editEx = null; S.form = null; if (!scheda(S.cur)) S.cur = null;
+    S.cfg = E.cfg; S.edit = null; S.editEx = null;   // la bozza dell'allenamento resta: si adatta da sola alla scheda nuova
+    if (!scheda(S.cur)) S.cur = null;
     await persistCfg(); render(); return;
   }
 });
