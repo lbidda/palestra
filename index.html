@@ -173,6 +173,12 @@ body.timing #sc{padding-bottom:calc(240px + env(safe-area-inset-bottom))}
 .btn[data-x="stretchgo"]{display:inline-flex;align-items:center;gap:6px}
 #timer .tn{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}
 .done{margin:8px 0 0;font-size:13px;color:var(--up);background:var(--upBg);border-radius:8px;padding:6px 9px}.done b{color:inherit}
+/* --- iPhone, app dalla schermata Home: iOS calcola lo schermo più corto del vero
+   (bug noto con la barra di stato trasparente) e sotto la barra resta una banda nera.
+   Il corpo della pagina si allunga della differenza misurata (--gap) e barra, tasto
+   Salva e timer si appoggiano al fondo vero dello schermo. --- */
+body{bottom:auto;height:calc(100% + var(--gap, 0px))}
+nav,.save,#timer,.toast,.ov{position:absolute}
 /* --- progressi --- */
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
 .stats div{display:flex;flex-direction:column}.stats b{font-size:26px;font-weight:800;line-height:1.1}.stats span{font-size:12px;color:var(--mut)}
@@ -1652,7 +1658,19 @@ DEFAULT_CFG.routine = {
 
 /* ============================ utilità ============================ */
 const $ = s => document.querySelector(s);
-const SC = () => document.getElementById('sc');   // la pagina scorre qui dentro: barra in basso e tasto Salva restano fermi
+const SC = () => document.getElementById('sc');
+function misuraSchermo() {   // vedi il commento nello stile: allunga la pagina fino al fondo vero dello schermo
+  const app = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const vv = window.visualViewport, tastiera = vv && window.innerHeight - vv.height > 120;
+  if (!app || tastiera) return;
+  const H = matchMedia('(orientation: portrait)').matches ? Math.max(screen.height, screen.width) : Math.min(screen.height, screen.width);
+  const gap = Math.max(0, Math.min(80, H - window.innerHeight));
+  document.documentElement.style.setProperty('--gap', gap + 'px');
+}
+misuraSchermo();
+addEventListener('resize', misuraSchermo);
+addEventListener('orientationchange', () => setTimeout(misuraSchermo, 300));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(misuraSchermo, 100); });   // la pagina scorre qui dentro: barra in basso e tasto Salva restano fermi
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = v => { if (v === '' || v == null) return null; const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : null; };
 const fmt = n => n == null ? '' : Number(n).toLocaleString('it-IT', {maximumFractionDigits: 2});
