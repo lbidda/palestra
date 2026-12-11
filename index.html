@@ -154,11 +154,48 @@ details.risc{margin:0 0 10px;color:var(--ink);font-size:15px}
 .ed label.sgl{flex-direction:row;align-items:center;gap:10px}
 .sgl input{width:76px;flex:none;padding:6px 8px;text-align:center;font-weight:700}
 .sgl small{font-size:12px;color:var(--mut)}
+
+/* --- la pagina scorre in un contenitore: barra in basso e tasto Salva non si muovono mai --- */
+html,body{height:100%;overflow:hidden}
+body{position:fixed;inset:0;padding:0!important;min-height:0!important}
+#sc{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;
+ padding:calc(env(safe-area-inset-top) + 14px) env(safe-area-inset-right) calc(150px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+body.timing #sc{padding-bottom:calc(240px + env(safe-area-inset-bottom))}
+/* --- interruttore, alternativa, stretching --- */
+.tog{position:relative;width:52px;height:32px;flex:none;border-radius:999px;border:0;background:var(--line);cursor:pointer;transition:background .2s}
+.tog i{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s}
+.tog.on{background:var(--up)}.tog.on i{left:23px}
+.alt{margin:10px 0 0;font-size:14px;color:var(--mut);padding:8px 10px;border-radius:10px;background:var(--field);border:1px dashed var(--line)}
+.alt b{color:var(--ink)}
+.rtl{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.rtl .tbtn{margin-top:2px}
+.btn svg{width:18px;height:18px;flex:none}
+.btn[data-x="stretchgo"]{display:inline-flex;align-items:center;gap:6px}
+#timer .tn{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}
+/* --- progressi --- */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.stats div{display:flex;flex-direction:column}.stats b{font-size:26px;font-weight:800;line-height:1.1}.stats span{font-size:12px;color:var(--mut)}
+.wks{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;height:130px}
+.wk{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:100%}
+.wk i{display:block;width:100%;min-height:3px;border-radius:6px 6px 2px 2px;background:var(--accBg);border:1.5px solid var(--accD)}
+.wk.cur i{background:var(--acc)}
+.wk b{font-size:12px;line-height:1}.wk span{font-size:10px;color:var(--mut);white-space:nowrap}
+.pe{padding:12px 14px}
+.peh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;width:100%;background:none;border:0;padding:0;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.peh>span:first-child{display:flex;flex-direction:column;gap:2px}
+.pv{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}
+.pct{font-size:12px;font-weight:800;padding:2px 7px;border-radius:999px;background:var(--field);color:var(--mut)}
+.pct.up{background:var(--upBg);color:var(--up)}.pct.dn{background:var(--dnBg);color:var(--dn)}
+.pc{margin:8px 0 2px;min-height:20px}.pc svg{display:block;width:100%}
+.peh.more{justify-content:center;font-size:13px;color:var(--mut);margin-top:4px;min-height:32px;align-items:center}
+.pe table{margin-top:6px}
 </style>
 </head>
 <body>
+<div id="sc">
 <header><h1>Palestra</h1><span class="pill" id="mode">Caricamento…</span></header>
 <main id="app"><p class="empty">Caricamento…</p></main>
+</div>
 <div class="save" id="savebar" hidden><button class="btn pri" id="savebtn">Salva allenamento</button></div>
 <div id="timer" hidden></div>
 <nav id="nav">
@@ -235,7 +272,8 @@ const SCHEDE_BREVI = [
     "unita": "kg",
     "inc": 2.5,
     "gruppo": "pesi",
-    "note": "Ginocchio allineato al perno della macchina. Ritorno lento (2-3\")."
+    "note": "Ginocchio allineato al perno della macchina. Ritorno lento (2-3\").",
+    "alt": "Leg curl in piedi al cavo con cavigliera (2-3 × 12 per lato), oppure stacco rumeno con manubri (3 × 10-12)."
    },
    {
     "nome": "Alzate laterali al cavo (1 braccio)",
@@ -262,16 +300,16 @@ const SCHEDE_BREVI = [
     "note": "Gomiti fermi ai fianchi, apri la corda in fondo."
    },
    {
-    "nome": "Crunch al cavo in ginocchio",
+    "nome": "Crunch a terra (con disco)",
     "serie": 3,
-    "min": 12,
-    "max": 15,
+    "min": 15,
+    "max": 20,
     "lato": false,
     "rec": "45\"",
-    "unita": "kg",
-    "inc": 2.5,
+    "unita": "rip",
+    "inc": null,
     "gruppo": "addome",
-    "note": "Arrotola la schiena portando i gomiti verso le cosce: deve lavorare l'addome, non le braccia."
+    "note": "Supino, ginocchia piegate: porta le spalle verso il bacino espirando, senza tirare il collo. Quando fai 20 in tutte le serie, tieni un disco sul petto (5 kg, poi 10)."
    }
   ]
  },
@@ -361,16 +399,16 @@ const SCHEDE_BREVI = [
     "note": "Gomiti fermi, discesa lenta."
    },
    {
-    "nome": "Pallof press al cavo",
+    "nome": "Crunch bicicletta",
     "serie": 3,
-    "min": 10,
-    "max": 10,
+    "min": 12,
+    "max": 16,
     "lato": true,
     "rec": "45\"",
-    "unita": "kg",
-    "inc": 2.5,
+    "unita": "rip",
+    "inc": null,
     "gruppo": "addome",
-    "note": "Cavo all'altezza del petto, di fianco alla macchina: spingi le mani avanti senza farti ruotare, 2\" di tenuta. Anti-rotazione, utile per il tennis."
+    "note": "Gomito verso il ginocchio opposto mentre l'altra gamba si allunga, lento e controllato. Obliqui: aiuta la rotazione nel tennis."
    }
   ]
  },
@@ -460,16 +498,16 @@ const SCHEDE_BREVI = [
     "note": "Allungamento completo in basso (1\" di pausa), poi sali sulle punte."
    },
    {
-    "nome": "Woodchopper al cavo (alto → basso)",
+    "nome": "Russian twist con disco",
     "serie": 3,
     "min": 10,
-    "max": 10,
+    "max": 14,
     "lato": true,
     "rec": "45\"",
-    "unita": "kg",
-    "inc": 2.5,
+    "unita": "rip",
+    "inc": null,
     "gruppo": "addome",
-    "note": "Ruota busto e anche insieme, braccia quasi tese. Gesto simile al dritto/rovescio."
+    "note": "Seduto, busto inclinato indietro, piedi a terra (più difficile sollevati): porta il disco da un fianco all'altro ruotando il busto. Parti con 5 kg."
    }
   ]
  },
@@ -559,16 +597,16 @@ const SCHEDE_BREVI = [
     "note": "Di spalle al cavo, gomiti fermi vicino alla testa, distendi le braccia in avanti-alto."
    },
    {
-    "nome": "Knee raise alla sbarra",
+    "nome": "Reverse crunch a terra",
     "serie": 3,
-    "min": 8,
-    "max": 12,
+    "min": 12,
+    "max": 15,
     "lato": false,
     "rec": "45\"",
     "unita": "rip",
     "inc": null,
     "gruppo": "addome",
-    "note": "Appeso alla sbarra, porta le ginocchia al petto arrotolando il bacino. Se è troppo difficile, torna alla sedia romana."
+    "note": "Supino, mani a terra lungo i fianchi: porta le ginocchia al petto staccando il bacino, senza slancio. Più difficile: un manubrio leggero tra i piedi."
    }
   ]
  },
@@ -658,16 +696,16 @@ const SCHEDE_BREVI = [
     "note": "Palmi che si guardano, gomiti fermi."
    },
    {
-    "nome": "Pallof press in ginocchio con tenuta",
+    "nome": "Dead bug con manubrio",
     "serie": 3,
     "min": 8,
-    "max": 8,
+    "max": 10,
     "lato": true,
     "rec": "45\"",
-    "unita": "kg",
-    "inc": 2.5,
+    "unita": "rip",
+    "inc": null,
     "gruppo": "addome",
-    "note": "In ginocchio di fianco al cavo, spingi avanti e tieni 3\" a braccia tese senza ruotare."
+    "note": "Supino, manubrio leggero (2-4 kg) a braccia tese, ginocchia a 90°: allunga una gamba alla volta tenendo la zona lombare schiacciata a terra."
    }
   ]
  },
@@ -823,7 +861,8 @@ const SCHEDE_COMPLETE = [
     "unita": "kg",
     "inc": 2.5,
     "gruppo": "pesi",
-    "note": "Ginocchio allineato al perno della macchina. Ritorno lento (2-3\")."
+    "note": "Ginocchio allineato al perno della macchina. Ritorno lento (2-3\").",
+    "alt": "Leg curl in piedi al cavo con cavigliera (2-3 × 12 per lato), oppure stacco rumeno con manubri (3 × 10-12)."
    },
    {
     "nome": "Alzate laterali al cavo (1 braccio)",
@@ -850,28 +889,28 @@ const SCHEDE_COMPLETE = [
     "note": "Gomiti fermi ai fianchi, apri la corda in fondo."
    },
    {
-    "nome": "Crunch al cavo in ginocchio",
+    "nome": "Crunch a terra (con disco)",
     "serie": 3,
-    "min": 12,
-    "max": 15,
+    "min": 15,
+    "max": 20,
     "lato": false,
     "rec": "",
-    "unita": "kg",
-    "inc": 2.5,
+    "unita": "rip",
+    "inc": null,
     "gruppo": "addome",
-    "note": "Arrotola la schiena portando i gomiti verso le cosce: deve lavorare l'addome, non le braccia."
+    "note": "Supino, ginocchia piegate: porta le spalle verso il bacino espirando, senza tirare il collo. Quando fai 20 in tutte le serie, tieni un disco sul petto (5 kg, poi 10)."
    },
    {
-    "nome": "Leg raise alla sedia romana",
+    "nome": "Leg raise a terra",
     "serie": 3,
     "min": 10,
-    "max": 12,
+    "max": 15,
     "lato": false,
     "rec": "45\"",
     "unita": "rip",
     "inc": null,
     "gruppo": "addome",
-    "note": "Avambracci sugli appoggi, porta le ginocchia al petto arrotolando il bacino, scendi lento senza dondolare. Quando arrivi a 15, fallo a gambe tese."
+    "note": "Supino, mani sotto i glutei: sali con le gambe tese fino a 90° e scendi lento senza toccare terra. Se è troppo difficile, ginocchia piegate."
    }
   ],
   "riscaldamento": [
@@ -964,28 +1003,28 @@ const SCHEDE_COMPLETE = [
     "note": "Gomiti fermi, discesa lenta."
    },
    {
-    "nome": "Crunch alla macchina (abdominal)",
+    "nome": "Crunch bicicletta",
     "serie": 3,
     "min": 12,
-    "max": 15,
-    "lato": false,
+    "max": 16,
+    "lato": true,
     "rec": "",
-    "unita": "kg",
-    "inc": 2.5,
+    "unita": "rip",
+    "inc": null,
     "gruppo": "addome",
-    "note": "Espira mentre chiudi, pensa a portare lo sterno verso il bacino. Ritorno lento."
+    "note": "Gomito verso il ginocchio opposto mentre l'altra gamba si allunga, lento e controllato. Obliqui: aiuta la rotazione nel tennis."
    },
    {
-    "nome": "Pallof press al cavo",
+    "nome": "Plank con tocco spalla",
     "serie": 3,
-    "min": 10,
-    "max": 10,
+    "min": 8,
+    "max": 12,
     "lato": true,
     "rec": "45\"",
-    "unita": "kg",
-    "inc": 2.5,
+    "unita": "rip",
+    "inc": null,
     "gruppo": "addome",
-    "note": "Cavo all'altezza del petto, di fianco alla macchina: spingi le mani avanti senza farti ruotare, 2\" di tenuta. Anti-rotazione, utile per il tennis."
+    "note": "Plank sulle mani, piedi larghi: tocca la spalla opposta una mano alla volta senza far ruotare il bacino. Anti-rotazione, utile per il tennis."
    }
   ],
   "riscaldamento": [
@@ -1077,19 +1116,19 @@ const SCHEDE_COMPLETE = [
     "note": "Cavo all'altezza degli occhi, tira verso la fronte aprendo i gomiti. Salute delle spalle."
    },
    {
-    "nome": "Woodchopper al cavo (alto → basso)",
+    "nome": "Russian twist con disco",
     "serie": 3,
     "min": 10,
-    "max": 10,
+    "max": 14,
     "lato": true,
     "rec": "",
-    "unita": "kg",
-    "inc": 2.5,
+    "unita": "rip",
+    "inc": null,
     "gruppo": "addome",
-    "note": "Ruota busto e anche insieme, braccia quasi tese. Gesto simile al dritto/rovescio."
+    "note": "Seduto, busto inclinato indietro, piedi a terra (più difficile sollevati): porta il disco da un fianco all'altro ruotando il busto. Parti con 5 kg."
    },
    {
-    "nome": "Reverse crunch su panca",
+    "nome": "Reverse crunch a terra",
     "serie": 3,
     "min": 12,
     "max": 15,
@@ -1098,7 +1137,7 @@ const SCHEDE_COMPLETE = [
     "unita": "rip",
     "inc": null,
     "gruppo": "addome",
-    "note": "Supino, mani dietro la testa che tengono la panca: porta le ginocchia al petto staccando il bacino. Niente slancio."
+    "note": "Supino, mani a terra lungo i fianchi: porta le ginocchia al petto staccando il bacino, senza slancio. Più difficile: un manubrio leggero tra i piedi."
    }
   ],
   "riscaldamento": [
@@ -1175,7 +1214,8 @@ const SCHEDE_COMPLETE = [
     "unita": "kg",
     "inc": 2.5,
     "gruppo": "pesi",
-    "note": "Bacino schiacciato sulla panca, non sollevarlo mentre chiudi."
+    "note": "Bacino schiacciato sulla panca, non sollevarlo mentre chiudi.",
+    "alt": "Leg curl seduto, oppure leg curl in piedi al cavo con cavigliera (2-3 × 12 per lato)."
    },
    {
     "nome": "Alzate laterali alla macchina",
@@ -1202,28 +1242,28 @@ const SCHEDE_COMPLETE = [
     "note": "Di spalle al cavo, gomiti fermi vicino alla testa, distendi le braccia in avanti-alto."
    },
    {
-    "nome": "Crunch al cavo in ginocchio",
+    "nome": "Leg raise a terra",
     "serie": 3,
     "min": 10,
-    "max": 12,
+    "max": 15,
     "lato": false,
     "rec": "",
-    "unita": "kg",
-    "inc": 2.5,
+    "unita": "rip",
+    "inc": null,
     "gruppo": "addome",
-    "note": "Come nella Scheda 1 ma con più carico: 2\" di tenuta in basso."
+    "note": "Supino, mani sotto i glutei: sali con le gambe tese fino a 90° e scendi lento senza toccare terra. Se è troppo difficile, ginocchia piegate."
    },
    {
-    "nome": "Knee raise alla sbarra",
+    "nome": "Crunch a terra (con disco)",
     "serie": 3,
-    "min": 8,
-    "max": 12,
+    "min": 15,
+    "max": 20,
     "lato": false,
     "rec": "45\"",
     "unita": "rip",
     "inc": null,
     "gruppo": "addome",
-    "note": "Appeso alla sbarra, porta le ginocchia al petto arrotolando il bacino. Se è troppo difficile, torna alla sedia romana."
+    "note": "Supino, ginocchia piegate: porta le spalle verso il bacino espirando, senza tirare il collo. Quando fai 20 in tutte le serie, tieni un disco sul petto (5 kg, poi 10)."
    }
   ],
   "riscaldamento": [
@@ -1327,28 +1367,28 @@ const SCHEDE_COMPLETE = [
     "note": "Palmi che si guardano, gomiti fermi."
    },
    {
-    "nome": "Pallof press in ginocchio con tenuta",
+    "nome": "Plank con tocco spalla",
     "serie": 3,
     "min": 8,
-    "max": 8,
+    "max": 12,
     "lato": true,
     "rec": "",
-    "unita": "kg",
-    "inc": 2.5,
+    "unita": "rip",
+    "inc": null,
     "gruppo": "addome",
-    "note": "In ginocchio di fianco al cavo, spingi avanti e tieni 3\" a braccia tese senza ruotare."
+    "note": "Plank sulle mani, piedi larghi: tocca la spalla opposta una mano alla volta senza far ruotare il bacino. Anti-rotazione, utile per il tennis."
    },
    {
-    "nome": "Crunch alla macchina (abdominal)",
+    "nome": "Dead bug con manubrio",
     "serie": 3,
-    "min": 10,
-    "max": 12,
-    "lato": false,
+    "min": 8,
+    "max": 10,
+    "lato": true,
     "rec": "45\"",
-    "unita": "kg",
-    "inc": 2.5,
+    "unita": "rip",
+    "inc": null,
     "gruppo": "addome",
-    "note": "Più carico rispetto alla Scheda 1, ritorno in 3\"."
+    "note": "Supino, manubrio leggero (2-4 kg) a braccia tese, ginocchia a 90°: allunga una gamba alla volta tenendo la zona lombare schiacciata a terra."
    }
   ],
   "riscaldamento": [
@@ -1452,16 +1492,16 @@ const SCHEDE_COMPLETE = [
     "note": "Pausa di 1\" in basso e in alto."
    },
    {
-    "nome": "Woodchopper al cavo (basso → alto)",
+    "nome": "Russian twist con disco",
     "serie": 3,
     "min": 10,
-    "max": 10,
+    "max": 14,
     "lato": true,
     "rec": "",
-    "unita": "kg",
-    "inc": 2.5,
+    "unita": "rip",
+    "inc": null,
     "gruppo": "addome",
-    "note": "Al contrario della Scheda 1: dal ginocchio verso la spalla opposta, ruotando anche e busto."
+    "note": "Seduto, busto inclinato indietro, piedi a terra (più difficile sollevati): porta il disco da un fianco all'altro ruotando il busto. Parti con 5 kg."
    },
    {
     "nome": "Ab wheel (rotella) in ginocchio",
@@ -1489,7 +1529,7 @@ const SCHEDE_COMPLETE = [
  }
 ];
 const PROGRAMMI = { breve: SCHEDE_BREVI, completo: SCHEDE_COMPLETE };
-const DEFAULT_CFG = { v: 1, programma: 'breve', schede: JSON.parse(JSON.stringify(SCHEDE_BREVI)) };
+const DEFAULT_CFG = { v: 1, programma: 'breve', routineV: 2, absV: 2, schede: JSON.parse(JSON.stringify(SCHEDE_BREVI)) };
 /* Riscaldamento di ogni allenamento: una riga per esercizio, «nome | quantità | nota».
    Si modifica anche dall'app (Scheda → Riscaldamento). */
 const DEFAULT_RISC = {
@@ -1558,7 +1598,25 @@ const DEFAULT_RISC = {
 const RISC_BASE = ["Cardio leggero | 5' | sforzo 3-4 su 10", "Mobilità: braccia, busto, squat a corpo libero | 10 ciascuno", "Serie di avvicinamento sul primo esercizio | 10 al 40% · 6 al 70%"];
 // (le schede predefinite hanno già il loro riscaldamento)
 // schede salvate prima che esistesse il riscaldamento: prendono quello predefinito
+let migrato = false;
+const NUOVI_STRETCH = ['Avambracci (flessori ed estensori)', 'Lombari (ginocchia al petto)'];
+const ADDOMINALI_VECCHI = ['Crunch al cavo in ginocchio', 'Leg raise alla sedia romana', 'Crunch alla macchina (abdominal)', 'Pallof press al cavo', 'Woodchopper al cavo (alto → basso)', 'Reverse crunch su panca', 'Knee raise alla sbarra', 'Pallof press in ginocchio con tenuta', 'Woodchopper al cavo (basso → alto)'];
 function fixCfg(c) {
+  // stretching: aggiunge le posizioni nuove una volta sola
+  if ((c.routineV || 0) < 2 && c.routine && Array.isArray(c.routine.stretching)) {
+    const nuove = DEFAULT_CFG.routine.stretching.filter(l => NUOVI_STRETCH.some(n => l.startsWith(n)) && !c.routine.stretching.some(x => x.startsWith(l.split('|')[0].trim())));
+    c.routine.stretching.push(...nuove); c.routineV = 2; migrato = true;
+  }
+  // addominali a corpo libero al posto di cavi e macchine; alternativa per il leg curl
+  if ((c.absV || 0) < 2) {
+    for (const sc of c.schede || []) {
+      const def = (PROGRAMMI[c.programma || 'completo'] || []).find(d => d.id === sc.id);
+      if (def && sc.esercizi.some(e => e.gruppo === 'addome' && ADDOMINALI_VECCHI.includes(e.nome)))
+        sc.esercizi = sc.esercizi.filter(e => e.gruppo !== 'addome').concat(clone(def.esercizi.filter(e => e.gruppo === 'addome')));
+      for (const e of sc.esercizi) { const d0 = SCHEDE_COMPLETE.concat(SCHEDE_BREVI).flatMap(q => q.esercizi).find(q => q.nome === e.nome && q.alt); if (d0 && !e.alt) e.alt = d0.alt; }
+    }
+    c.absV = 2; migrato = true;
+  }
   for (const s of c.schede || []) if (!Array.isArray(s.riscaldamento)) s.riscaldamento = (DEFAULT_RISC[s.id] || RISC_BASE).slice();
   if (!c.programma) c.programma = 'completo';   // schede salvate prima delle versioni brevi
   return c;
@@ -1573,7 +1631,9 @@ DEFAULT_CFG.routine = {
   "Pettorale al muro | 30\" per lato | Avambraccio sullo stipite a 90°, ruota il busto dall'altra parte.",
   "Dorsali (child's pose) | 40\" | Seduto sui talloni, braccia avanti, sposta le mani a destra e sinistra.",
   "Spalle e tricipiti | 30\" per lato | Braccio incrociato al petto, poi piegato dietro la testa.",
-  "Polpacci al muro | 30\" per lato | Gamba dietro tesa, tallone a terra; poi ginocchio piegato."
+  "Polpacci al muro | 30\" per lato | Gamba dietro tesa, tallone a terra; poi ginocchio piegato.",
+  "Avambracci (flessori ed estensori) | 30\" per lato | Braccio teso davanti, tira le dita verso di te col palmo in su, poi in giù. Previene il gomito del tennista.",
+  "Lombari (ginocchia al petto) | 30\" | Supino, abbraccia le ginocchia e dondola piano. Scarica la schiena dopo ore seduto a studiare."
  ],
  mobilita: [
   "Cat-cow | 8 lente | A quattro zampe, arrotonda e inarca una vertebra alla volta.",
@@ -1591,6 +1651,7 @@ DEFAULT_CFG.routine = {
 
 /* ============================ utilità ============================ */
 const $ = s => document.querySelector(s);
+const SC = () => document.getElementById('sc');   // la pagina scorre qui dentro: barra in basso e tasto Salva restano fermi
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = v => { if (v === '' || v == null) return null; const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : null; };
 const fmt = n => n == null ? '' : Number(n).toLocaleString('it-IT', {maximumFractionDigits: 2});
@@ -1702,7 +1763,7 @@ function rOggi() {
     return `<div class="card ex"><div class="exh"><h3>${esc(e.nome)}</h3><div class="srow"><span class="sr">${esc(srTxt(e))}</span>${rs ? `<button class="tbtn" data-tm="${rs}" data-tn="${esc(e.nome)}" aria-label="Avvia recupero di ${mmss(rs)}">${CLOCK}${mmss(rs)}</button>` : e.gruppo !== 'addome' ? '<span class="ssn">superserie con il prossimo ↓</span>' : ''}</div></div>
       <div class="meta">Ultima volta: <b>${esc(lastTxt(l))}</b></div><span class="sug ${sg.cls}">${esc(sg.txt)}</span>
       <div class="inp ${e.unita === 'kg' ? '' : 'nokg'}" style="--n:${v.r.length}">${kg}${reps}</div>
-      ${e.note ? `<details><summary>Come eseguirlo</summary>${esc(e.note)}</details>` : ''}</div>`;
+      ${e.alt ? `<p class="alt"><b>Occupato?</b> ${esc(e.alt)}</p>` : ''}${e.note ? `<details><summary>Come eseguirlo</summary>${esc(e.note)}</details>` : ''}</div>`;
   };
   const pesi = sc.esercizi.filter(e => e.gruppo !== 'addome'), addome = sc.esercizi.filter(e => e.gruppo === 'addome');
   return `<div class="chips">${S.cfg.schede.map(s => `<button class="chip ${s.id === S.cur ? 'on' : ''}" data-sc="${esc(s.id)}">${esc(sigla(s))}</button>`).join('')}</div>
@@ -1711,9 +1772,9 @@ function rOggi() {
   ${(sc.riscaldamento || []).length ? `<details class="card risc" id="risc" ${lsGet(RISC_KEY) === false ? '' : 'open'}><summary><b>Riscaldamento</b><span class="note">${sc.riscaldamento.length} esercizi</span></summary><ul>${sc.riscaldamento.map(l => { const [n, q, c] = l.split('|').map(x => x.trim()); return `<li><span>${esc(n)}${c ? `<small>${esc(c)}</small>` : ''}</span>${q ? `<b>${esc(q)}</b>` : ''}</li>`; }).join('')}</ul></details>` : ''}
   <div class="pres"><span class="note">Timer</span><span class="step"><button data-ts="-15" aria-label="Togli 15 secondi">−</button><b id="tsv">${mmss(tSet())}</b><button data-ts="15" aria-label="Aggiungi 15 secondi">+</button></span><button class="tbtn go" data-tm="set" data-tn="Recupero">${CLOCK}Avvia</button></div>
   <div class="sec">Pesi</div>${pesi.map(card).join('')}
-  ${addome.length ? `<div class="sec">Addominali in superserie · 45" tra un giro e l'altro</div>${addome.map(card).join('')}` : ''}
+  ${addome.length ? `<div class="sec">${addome.length > 1 ? 'Addominali in superserie · 45" tra un giro e l\'altro' : 'Addominali · sul tappetino'}</div>${addome.map(card).join('')}` : ''}
   <div class="sec">Finale</div>
-  <div class="card"><b>Cardio</b><p class="note" style="margin:4px 0 10px">${esc(sc.cardio || '—')}</p><b>Stretching</b><p class="note" style="margin:4px 0 0">${S.cfg.programma === 'completo' ? '10\': tutta la lista' : '5-6\': le prime posizioni della lista'} in «Altro».</p></div>
+  <div class="card"><b>Cardio</b><p class="note" style="margin:4px 0 10px">${esc(sc.cardio || '—')}</p><b>Stretching</b><p class="note" style="margin:4px 0 8px">Lista e timer di ogni posizione in «Altro».</p><button class="btn sm pri" data-x="stretchgo">${CLOCK} Stretching guidato · circa ${stretchMin()} min</button></div>
   <label class="note" style="display:block;margin:12px 4px 4px">Note (facoltative)</label><textarea id="fnote" rows="2" placeholder="Sensazioni, macchina occupata, …">${esc(f.note)}</textarea>`;
 }
 let draftT;
@@ -1733,7 +1794,7 @@ async function saveWorkout() {
   if (i >= 0) S.sessions[i] = s; else S.sessions.push(s);
   try { await Store.saveSess(s); } catch (e) { toast(e && e.code === 'quota_exceeded' ? 'Archivio pieno: esporta un backup ed elimina vecchi allenamenti' : 'Salvataggio non riuscito, riprova'); return; }
   try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
-  toast(`Salvato: ${es.length} esercizi`); S.form = null; window.scrollTo(0, 0); render();
+  toast(`Salvato: ${es.length} esercizi`); S.form = null; SC().scrollTo(0, 0); render();
 }
 
 /* ============================ PROGRESSI ============================ */
@@ -1744,38 +1805,66 @@ function series(nome) {
     out.push({ d: s.data, v: val, e }); }
   return out;
 }
+const trend = pts => { if (pts.length < 2) return ''; const a = pts[0].v, z = pts[pts.length - 1].v; return z > a ? 'up' : z < a ? 'dn' : ''; };
+const COL = { up: 'var(--up)', dn: 'var(--dn)', '': 'var(--mut)' };
+let gid = 0;
+// grafico a linea con area colorata: verde se sei migliorato dal primo allenamento, arancione se sei sceso
 function chart(pts, W, H, small) {
   if (pts.length < 2) return '';
-  const vs = pts.map(p => p.v), mn = Math.min(...vs), mx = Math.max(...vs), r = mx - mn || 1, p = small ? 3 : 18;
-  const x = i => p + i * (W - 2 * p) / (pts.length - 1), y = v => H - p - (v - mn) / r * (H - 2 * p);
-  const d = pts.map((q, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(q.v).toFixed(1)}`).join('');
-  let s = `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${small ? 2 : 2.5}" stroke-linejoin="round"/>`;
-  if (!small) { s += pts.map((q, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(q.v).toFixed(1)}" r="4" fill="var(--acc)" stroke="currentColor" stroke-width="1.5"/>`).join('');
-    s += `<text x="${p}" y="12" font-size="12" fill="var(--mut)">${esc(fmt(mx))}</text><text x="${p}" y="${H - 2}" font-size="12" fill="var(--mut)">${esc(fmt(mn))}</text>`; }
-  return `<svg viewBox="0 0 ${W} ${H}" width="${small ? W : ''}" height="${small ? H : ''}" preserveAspectRatio="none" aria-hidden="true">${s}</svg>`;
+  const col = COL[trend(pts)], vs = pts.map(p => p.v), mn = Math.min(...vs), mx = Math.max(...vs), r = mx - mn || 1;
+  const L = small ? 2 : 8, R = small ? 2 : 8, Tp = small ? 3 : 20, B = small ? 3 : 22;
+  const x = i => L + i * (W - L - R) / (pts.length - 1), y = v => Tp + (1 - (v - mn) / r) * (H - Tp - B);
+  const line = pts.map((q, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(q.v).toFixed(1)}`).join('');
+  const id = 'g' + (++gid);
+  let o = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${col};stop-opacity:.32"/><stop offset="1" style="stop-color:${col};stop-opacity:0"/></linearGradient></defs>`;
+  o += `<path d="${line}L${x(pts.length - 1).toFixed(1)},${H - B}L${x(0).toFixed(1)},${H - B}Z" style="fill:url(#${id})"/>`;
+  o += `<path d="${line}" fill="none" style="stroke:${col}" stroke-width="${small ? 2 : 2.5}" stroke-linejoin="round" stroke-linecap="round"/>`;
+  if (!small) {
+    const best = vs.lastIndexOf(mx);
+    o += pts.map((q, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(q.v).toFixed(1)}" r="${i === best ? 5.5 : 3.5}" style="fill:${i === best ? 'var(--acc)' : 'var(--card)'};stroke:${col}" stroke-width="2"/>`).join('');
+    const bx = x(best), anchor = bx < 60 ? 'start' : bx > W - 60 ? 'end' : 'middle';
+    o += `<text x="${bx.toFixed(1)}" y="${(y(mx) - 9).toFixed(1)}" text-anchor="${anchor}" font-size="12" font-weight="700" style="fill:var(--ink)">record ${esc(fmt(mx))}</text>`;
+    o += `<text x="${L}" y="${H - 5}" font-size="11" style="fill:var(--mut)">${esc(fdate(pts[0].d))}</text><text x="${W - R}" y="${H - 5}" font-size="11" text-anchor="end" style="fill:var(--mut)">${esc(fdate(pts[pts.length - 1].d))}</text>`;
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">${o}</svg>`;
 }
+const dstr = dt => `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+function weekStart(ds) { const [y, m, d] = ds.split('-').map(Number), dt = new Date(y, m - 1, d); dt.setDate(dt.getDate() - (dt.getDay() + 6) % 7); return dstr(dt); }
 function rProg() {
-  const names = []; const seen = new Set();
-  for (const sc of S.cfg.schede) for (const e of sc.esercizi) if (!seen.has(e.nome)) { seen.add(e.nome); names.push({ nome: e.nome, unita: e.unita }); }
-  for (const s of S.sessions) for (const e of s.esercizi || []) if (!seen.has(e.nome)) { seen.add(e.nome); names.push({ nome: e.nome, unita: e.unita }); }
+  const ss = sorted();
+  if (!ss.length) return `<div class="sh"><h2>Progressi</h2></div><p class="empty">Ancora niente da mostrare.<br>Salva il primo allenamento e qui vedrai come crescono carichi e ripetizioni.</p>`;
+  // allenamenti per settimana (ultime 8)
+  const [y0, m0, d0] = weekStart(today()).split('-').map(Number), weeks = [];
+  for (let i = 7; i >= 0; i--) { const dt = new Date(y0, m0 - 1, d0 - 7 * i), k = dstr(dt); weeks.push({ k, n: ss.filter(s => weekStart(s.data) === k).length, lab: `${pad(dt.getDate())}/${pad(dt.getMonth() + 1)}` }); }
+  const maxN = Math.max(3, ...weeks.map(w => w.n)), mese = ss.filter(s => s.data.slice(0, 7) === today().slice(0, 7)).length;
+  const riep = `<div class="card"><div class="stats"><div><b>${ss.length}</b><span>allenamenti</span></div><div><b>${mese}</b><span>questo mese</span></div><div><b>${weeks[7].n}</b><span>questa settimana</span></div></div>
+    <div class="wks" role="img" aria-label="Allenamenti per settimana, ultime 8 settimane">${weeks.map((w, i) => `<div class="wk ${i === 7 ? 'cur' : ''}"><b>${w.n || ''}</b><i style="height:calc((100% - 34px) * ${(w.n / maxN).toFixed(3)})"></i><span>${w.lab}</span></div>`).join('')}</div></div>`;
+  // esercizi
+  const names = [], seen = new Set(), add = (nome, unita) => { if (!seen.has(nome)) { seen.add(nome); names.push({ nome, unita }); } };
+  const filt = S.pf && scheda(S.pf);
+  if (filt) filt.esercizi.forEach(e => add(e.nome, e.unita));
+  else { for (const sc of S.cfg.schede) for (const e of sc.esercizi) add(e.nome, e.unita); for (const s of S.sessions) for (const e of s.esercizi || []) add(e.nome, e.unita); }
   const withData = names.map(n => ({ ...n, pts: series(n.nome) })).filter(n => n.pts.length);
-  if (!withData.length) return `<div class="sh"><h2>Progressi</h2></div><p class="empty">Ancora niente da mostrare.<br>Salva il primo allenamento e qui vedrai come crescono carichi e ripetizioni.</p>`;
-  return `<div class="sh"><h2>Progressi</h2></div><p class="note" style="margin:0 6px 10px">Kg per gli esercizi con pesi, ripetizioni totali per quelli a corpo libero. Tocca un esercizio per il dettaglio.</p>
-  <div class="card list">${withData.map(n => {
-    const a = n.pts[0].v, b = n.pts[n.pts.length - 1].v, ch = a ? Math.round((b / a - 1) * 100) : 0, u = n.unita === 'rip' ? ' rip.' : ' kg';
-    const open = S.open === n.nome;
-    return `<button class="it" data-op="${esc(n.nome)}"><span style="flex:1"><b>${esc(n.nome)}</b><br><span class="note">${n.pts.length} ${n.pts.length === 1 ? 'seduta' : 'sedute'}</span></span>
-      <span style="color:var(--mut)">${chart(n.pts.slice(-8), 64, 26, true)}</span>
-      <span style="text-align:right"><span class="big">${esc(fmt(b))}${u}</span><br><span class="d ${ch > 0 ? 'up' : ch < 0 ? 'dn' : ''}" style="font-size:13px;font-weight:700">${ch > 0 ? '+' : ''}${ch}%</span></span></button>
-      ${open ? `<div style="padding:4px 0 12px"><div class="fig" id="fig"></div><table><tr><th>Data</th><th class="n">Kg</th><th>Ripetizioni</th></tr>${n.pts.slice().reverse().map(q => `<tr><td>${esc(fdate(q.d))}</td><td class="n">${esc(q.e.kg == null ? '—' : fmt(q.e.kg))}</td><td>${esc(q.e.rip.join('-'))}</td></tr>`).join('')}</table></div>` : ''}`;
-  }).join('')}</div>`;
+  const chips = `<div class="chips"><button class="chip ${filt ? '' : 'on'}" data-pf="">Tutti</button>${S.cfg.schede.map(s => `<button class="chip ${S.pf === s.id ? 'on' : ''}" data-pf="${esc(s.id)}">${esc(sigla(s))}</button>`).join('')}</div>`;
+  const cards = withData.map(n => {
+    const a = n.pts[0].v, b = n.pts[n.pts.length - 1].v, ch = a ? Math.round((b / a - 1) * 100) : 0, t = trend(n.pts), u = n.unita === 'rip' ? ' rip.' : ' kg', open = S.open === n.nome;
+    return `<div class="card pe"><button class="peh" data-op="${esc(n.nome)}"><span><b>${esc(n.nome)}</b><span class="note">${n.pts.length} ${n.pts.length === 1 ? 'seduta' : 'sedute'} · ${n.unita === 'rip' ? 'ripetizioni totali' : 'carico'}</span></span>
+      <span class="pv"><span class="big">${esc(fmt(b))}${u}</span>${n.pts.length > 1 ? `<span class="pct ${t}">${ch > 0 ? '↑ +' : ch < 0 ? '↓ ' : '= '}${ch}%</span>` : ''}</span></button>
+      <div class="pc" data-n="${esc(n.nome)}"></div>
+      ${open ? `<table><tr><th>Data</th><th class="n">Kg</th><th>Ripetizioni</th></tr>${n.pts.slice().reverse().map(q => `<tr><td>${esc(fdate(q.d))}</td><td class="n">${esc(q.e.kg == null ? '—' : fmt(q.e.kg))}</td><td>${esc(q.e.rip.join('-'))}</td></tr>`).join('')}</table>` : `<button class="peh more" data-op="${esc(n.nome)}">Vedi tutte le sedute</button>`}</div>`;
+  }).join('');
+  return `<div class="sh"><h2>Progressi</h2></div>${riep}${chips}
+  <p class="note" style="margin:0 6px 10px"><span class="d up">verde</span>: migliorato dal primo allenamento · <span class="d dn">arancione</span>: sceso · il pallino pieno è il record.</p>
+  ${cards || '<p class="empty">Nessun esercizio di questa scheda ha ancora dati.</p>'}`;
 }
-function drawFig() {
-  const el = $('#fig'); if (!el || !S.open) return;
-  const pts = series(S.open);
-  if (pts.length < 2) { el.style.height = 'auto'; el.innerHTML = '<p class="note">Il grafico compare dalla seconda seduta.</p>'; return; }
-  el.innerHTML = chart(pts, el.clientWidth || 300, el.clientHeight || 180, false);
+function drawCharts() {
+  for (const el of document.querySelectorAll('#app .pc[data-n]')) {
+    const pts = series(el.dataset.n);
+    el.innerHTML = pts.length > 1 ? chart(pts, el.clientWidth || 300, 150, false) : '<p class="note" style="margin:6px 0 0">Il grafico compare dalla seconda seduta.</p>';
+  }
 }
+let lastW = 0;
+new ResizeObserver(() => { const w = document.getElementById('app').clientWidth; if (w !== lastW) { lastW = w; if (S.tab === 'prog') drawCharts(); } }).observe(document.getElementById('app'));
 
 /* ============================ STORICO ============================ */
 function rStor() {
@@ -1808,6 +1897,7 @@ function rSch() {
     <label>Incremento kg<input inputmode="decimal" data-ef="inc" value="${esc(e.inc == null ? '' : fmt(e.inc))}" ${e.unita === 'rip' ? 'disabled' : ''}></label>
     <label>Sezione<select data-ef="gruppo"><option value="pesi" ${e.gruppo !== 'addome' ? 'selected' : ''}>Pesi</option><option value="addome" ${e.gruppo === 'addome' ? 'selected' : ''}>Addominali</option></select></label>
     <label>Ripetizioni per lato<select data-ef="lato"><option value="0">No</option><option value="1" ${e.lato ? 'selected' : ''}>Sì</option></select></label>
+    <label class="w">Alternativa se la macchina è occupata<input data-ef="alt" value="${esc(e.alt || '')}" placeholder="es. stacco rumeno con manubri, 3 × 10-12"></label>
     <label class="w">Come eseguirlo<textarea rows="3" data-ef="note">${esc(e.note)}</textarea></label>
     <div class="w row" style="justify-content:space-between"><button class="btn sm bad" data-x="delex">Elimina esercizio</button><button class="btn sm" data-x="chiudiex">Fatto</button></div></div>`;
   return `<div class="sh"><h2>Modifica schede</h2></div>${chips}${bar}
@@ -1842,11 +1932,24 @@ function applyTheme() {
 }
 async function setColor(c) { S.cfg.tema = { acc: c }; applyTheme(); render(); await persistCfg(); }
 
+/* ============================ STRETCHING ============================ */
+const stretchList = () => (S.cfg.routine.stretching || []).map(l => { const [n, q = '', c = ''] = l.split('|').map(x => x.trim()); return { n, q, c, sec: secRec(q), lato: /per lato/i.test(q) }; });
+function stretchQueue(items) {
+  const passi = [];
+  for (const it of items) if (it.sec) for (const lato of it.lato ? [' · destro', ' · sinistro'] : ['']) passi.push({ sec: it.sec, nome: it.n + lato });
+  const q = [];
+  passi.forEach((x, i) => { if (i) q.push({ sec: 5, nome: 'Cambia: ' + x.nome }); q.push({ sec: x.sec, nome: `${x.nome} (${i + 1}/${passi.length})` }); });
+  return q;
+}
+const stretchMin = () => Math.max(1, Math.round(stretchQueue(stretchList()).reduce((a, x) => a + x.sec, 0) / 60));
+function startQueue(q) { if (!q.length) return toast('Nessun esercizio con un tempo'); const [first, ...rest] = q; startTimer(first.sec, first.nome); T.queue = rest; lsSet(TIMER_KEY, { end: T.end, dur: T.dur, nome: T.nome, queue: T.queue }); }
+
 /* ============================ ALTRO ============================ */
 function rAlt() {
   const rt = (k, t) => `<div class="card"><div class="exh"><h3 style="font-size:19px">${t}</h3><button class="btn sm" data-rt="${k}">${S.rtEdit === k ? 'Fatto' : 'Modifica'}</button></div>
     ${S.rtEdit === k ? `<p class="note">Una riga per esercizio: nome | quantità | come.</p><textarea rows="12" id="rtta">${esc((S.cfg.routine[k] || []).join('\n'))}</textarea>`
-    : `<ol class="rt" style="padding-left:20px;margin:10px 0 0">${(S.cfg.routine[k] || []).map(l => { const [n, q, c] = l.split('|').map(x => x.trim()); return `<li><b>${esc(n)}${q ? ' · ' + esc(q) : ''}</b><span class="note">${esc(c || '')}</span></li>`; }).join('')}</ol>`}</div>`;
+    : `${k === 'stretching' ? `<button class="btn sm pri" data-x="stretchgo" style="margin-top:10px">${CLOCK} Stretching guidato · circa ${stretchMin()} min</button>` : ''}<ol class="rt" style="padding-left:20px;margin:10px 0 0">${(S.cfg.routine[k] || []).map((l, i) => { const [n, q, c] = l.split('|').map(x => x.trim()); const sec = k === 'stretching' ? secRec(q || '') : 0;
+      return `<li><div class="rtl"><span><b>${esc(n)}${q ? ' · ' + esc(q) : ''}</b><span class="note">${esc(c || '')}</span></span>${sec ? `<button class="tbtn" data-st="${i}" aria-label="Avvia timer per ${esc(n)}">${CLOCK}${mmss(sec)}${/per lato/i.test(q) ? ' ×2' : ''}</button>` : ''}</div></li>`; }).join('')}</ol>`}</div>`;
   const where = Store.mode === 'cloud' ? 'I dati sono salvati nel tuo account Claude: li ritrovi aprendo l\'app da qualsiasi dispositivo.' : Store.mode === 'mem' ? 'Questo browser non permette di salvare: i dati si perdono alla chiusura. Esporta un backup prima di uscire.' : 'I dati sono salvati solo su questo telefono, in questo browser. Esporta un backup ogni tanto.';
   const cur = ((S.cfg.tema && S.cfg.tema.acc) || COLORI[0][0]).toLowerCase();
   const lb = lsGet('palestra_ultimo_backup'), giorni = lb ? Math.floor((Date.now() - lb) / 864e5) : null;
@@ -1860,7 +1963,9 @@ function rAlt() {
     : perm === 'denied' ? 'Le notifiche sono bloccate. Per attivarle: Impostazioni → Notifiche → Palestra → Consenti notifiche.'
     : 'Su iPhone le app web non possono vibrare da sole: l\'unico modo è una notifica di sistema. Attivala e prova con un timer breve.'}</p>${
     perm === 'default' ? '<button class="btn sm pri" data-x="notif">Attiva notifiche</button>' : perm === 'granted' ? '<button class="btn sm" data-x="provanotif">Prova (5 secondi)</button>' : ''}</div>`;
-  return `<div class="sh"><h2>Altro</h2></div>${colore}${avviso}${rt('stretching', 'Stretching di fine allenamento')}${rt('mobilita', 'Mobilità del mattino')}
+  const schermo = `<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h3 style="font-size:19px">Schermo sempre acceso</h3><button class="tog ${schermoOn() ? 'on' : ''}" data-x="schermo" role="switch" aria-checked="${schermoOn()}" aria-label="Schermo sempre acceso"><i></i></button></div>
+    <p class="note" style="margin:6px 0 0">${'wakeLock' in navigator ? 'Con l\'app aperta lo schermo non si spegne, anche se non lo tocchi. Durante un timer resta acceso comunque.' : 'Questa versione di iOS non lo permette alle app web: serve iOS 18.4 o successivo. Intanto puoi allungare Impostazioni → Schermo e luminosità → Blocco automatico.'}</p></div>`;
+  return `<div class="sh"><h2>Altro</h2></div>${colore}${schermo}${avviso}${rt('stretching', 'Stretching di fine allenamento')}${rt('mobilita', 'Mobilità del mattino')}
   <div class="card"><h3 style="font-size:19px">Dati e backup</h3><p class="note">${where}${Store.mode !== 'cloud' ? ` Ultimo backup: <b>${giorni == null ? 'mai' : giorni === 0 ? 'oggi' : giorni === 1 ? 'ieri' : giorni + ' giorni fa'}</b>.` : ''}</p>
   <div class="row"><button class="btn sm" data-x="expjson">Esporta backup</button><button class="btn sm" data-x="expcsv">Esporta per Excel (CSV)</button>
   <label class="btn sm" style="display:inline-flex;align-items:center;cursor:pointer">Importa backup<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
@@ -1879,14 +1984,14 @@ const fmtRec = t => !t ? '' : `${Math.floor(t / 60) ? Math.floor(t / 60) + "'" :
 const mmss = t => `${Math.floor(t / 60)}:${pad(t % 60)}`;
 const TIMER_KEY = 'palestra_timer_v1', TSET_KEY = 'palestra_timer_scelto';
 const tSet = () => { const v = +lsGet(TSET_KEY); return v >= 15 && v <= 600 ? v : 60; };   // tempo del timer libero, parte da 1:00
-const T = { end: 0, dur: 0, nome: '', iv: null, lock: null, ac: null, doneAt: 0 };
+const T = { end: 0, dur: 0, nome: '', iv: null, lock: null, ac: null, doneAt: 0, queue: [] };
 function audioOn() {   // va chiamato da un tocco: iOS sblocca l'audio solo così
   try { if (!T.ac) { const C = window.AudioContext || window.webkitAudioContext; if (C) T.ac = new C(); } if (T.ac && T.ac.state === 'suspended') T.ac.resume(); } catch (e) {}
 }
-function beep() {
+function beep(n = 3) {
   try { if (navigator.audioSession) navigator.audioSession.type = 'transient'; } catch (e) {}
   const ac = T.ac; if (!ac) return;
-  try { [0, .35, .7].forEach(o => { const os = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + o;
+  try { [0, .35, .7].slice(0, n).forEach(o => { const os = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + o;
     os.frequency.value = 880; os.connect(g); g.connect(ac.destination);
     g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.5, t0 + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + .25);
     os.start(t0); os.stop(t0 + .3); }); } catch (e) {}
@@ -1902,33 +2007,42 @@ async function notify() {
     if (reg) await reg.showNotification('Recupero finito', opt); else new Notification('Recupero finito', opt);
   } catch (e) {}
 }
-async function wake(on) {   // tiene lo schermo acceso durante il recupero
-  try { if (on && 'wakeLock' in navigator && !T.lock) { T.lock = await navigator.wakeLock.request('screen'); T.lock.addEventListener('release', () => { T.lock = null; }); }
-    if (!on && T.lock) { await T.lock.release(); T.lock = null; } } catch (e) {}
+// schermo acceso: con l'app aperta (se l'opzione è attiva) e sempre durante un timer
+const schermoOn = () => !S.cfg || S.cfg.schermo !== false;
+async function wakeSync() {
+  const want = document.visibilityState === 'visible' && (schermoOn() || (T.end && !T.doneAt));
+  try {
+    if (want && 'wakeLock' in navigator && !T.lock) { T.lock = await navigator.wakeLock.request('screen'); T.lock.addEventListener('release', () => { T.lock = null; }); }
+    if (!want && T.lock) { const l = T.lock; T.lock = null; await l.release(); }
+  } catch (e) {}
 }
+function wake() { return wakeSync(); }
+document.addEventListener('pointerdown', () => { if (!T.lock) wakeSync(); }, { passive: true });   // iOS a volte lo concede solo dopo un tocco
 function buildTimer() {
   const el = $('#timer'); el.className = ''; el.hidden = false; document.body.classList.add('timing');
   el.innerHTML = `<div class="tt"><span class="tn"></span><button data-tx="-15" aria-label="Togli 15 secondi">−15</button><button data-tx="15" aria-label="Aggiungi 15 secondi">+15</button><button data-tx="stop" aria-label="Chiudi timer">✕</button></div><div class="tv"></div><div class="bar"></div>`;
   el.querySelector('.tn').textContent = T.nome;
 }
-function startTimer(sec, nome) {
+function startTimer(sec, nome, keepQueue) {
+  if (!keepQueue) T.queue = [];
   audioOn(); T.dur = sec; T.end = Date.now() + sec * 1000; T.nome = nome || 'Recupero'; T.doneAt = 0;
-  lsSet(TIMER_KEY, { end: T.end, dur: T.dur, nome: T.nome }); buildTimer(); wake(true);
+  lsSet(TIMER_KEY, { end: T.end, dur: T.dur, nome: T.nome, queue: T.queue }); buildTimer(); wake(true);
   clearInterval(T.iv); T.iv = setInterval(tick, 250); tick();
 }
 function stopTimer() {
-  clearInterval(T.iv); T.iv = null; T.end = 0; T.doneAt = 0;
+  clearInterval(T.iv); T.iv = null; T.end = 0; T.doneAt = 0; T.queue = [];
   try { localStorage.removeItem(TIMER_KEY); } catch (e) {}
   wake(false); const el = $('#timer'); el.hidden = true; el.className = ''; el.innerHTML = ''; document.body.classList.remove('timing');
 }
 function addTime(d) {
   if (!T.end || T.doneAt) return;
   T.end = Math.max(Date.now() + 1000, T.end + d * 1000); T.dur = Math.max(1, T.dur + d);
-  lsSet(TIMER_KEY, { end: T.end, dur: T.dur, nome: T.nome }); tick();
+  lsSet(TIMER_KEY, { end: T.end, dur: T.dur, nome: T.nome, queue: T.queue }); tick();
 }
 function tick() {
   const el = $('#timer'); if (!T.end || el.hidden) return;
   const left = Math.max(0, Math.ceil((T.end - Date.now()) / 1000));
+  if (left === 0 && !T.doneAt && T.queue.length) { const n = T.queue.shift(); beep(1); startTimer(n.sec, n.nome, true); return; }   // sequenza: passa al prossimo
   if (left === 0 && !T.doneAt) {
     T.doneAt = Date.now(); buzz(); notify(); beep(); wake(false);
     try { localStorage.removeItem(TIMER_KEY); } catch (e) {}
@@ -1943,7 +2057,8 @@ function tick() {
 $('#timer').addEventListener('click', e => { const b = e.target.closest('[data-tx]'); if (!b) return; if (b.dataset.tx === 'stop') stopTimer(); else addTime(+b.dataset.tx); });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
-  if (T.end) { if (!T.doneAt) wake(true); tick(); }
+  wakeSync();
+  if (T.end) tick();
   // riaprendo l'app il giorno dopo, la data torna a oggi (se non l'avevi scelta tu)
   if (S.tab === 'oggi' && S.form && !S.form.dataManuale && S.form.data !== today()) { S.form.data = today(); saveDraft(); const d = $('#fdata'); if (d) d.value = S.form.data; }
 });
@@ -1956,7 +2071,7 @@ function render() {
   $('#savebar').hidden = S.tab !== 'oggi' || !S.cfg.schede.length;
   document.body.classList.toggle('nosave', $('#savebar').hidden);
   $('#savebtn').textContent = S.form && S.form.id ? 'Salva modifiche' : 'Salva allenamento';
-  if (S.tab === 'prog') drawFig();
+  if (S.tab === 'prog') drawCharts();
 }
 
 /* ============================ eventi ============================ */
@@ -1964,7 +2079,7 @@ $('#nav').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   if (S.tab === 'sch' && b.dataset.t !== 'sch' && S.edit && S.edit.dirty && !(await ask('Hai modifiche alla scheda non salvate. Le scarti?', 'Scarta'))) return;
   if (b.dataset.t !== 'sch') S.edit = null;
-  S.tab = b.dataset.t; S.rtEdit = null; window.scrollTo(0, 0); render();
+  S.tab = b.dataset.t; S.rtEdit = null; SC().scrollTo(0, 0); render();
 });
 $('#savebtn').addEventListener('click', saveWorkout);
 
@@ -1999,7 +2114,7 @@ app.addEventListener('change', async e => {
 });
 function markDirty(rerender) {
   const was = S.edit.dirty; S.edit.dirty = true;
-  if (rerender) { const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  if (rerender) { const y = SC().scrollTop; render(); SC().scrollTop = y; return; }
   if (!was) { const bar = $('#edbar'); if (bar) { bar.style.borderColor = 'var(--acc)'; bar.querySelector('.note').textContent = 'Modifiche non ancora salvate'; bar.querySelectorAll('button').forEach(b => b.disabled = false); } }
 }
 async function persistCfg() {
@@ -2010,11 +2125,13 @@ app.addEventListener('click', async e => {
   const b = e.target.closest('button,[data-op]'); if (!b) return;
   const d = b.dataset;
   if (d.ts) { const v = Math.min(600, Math.max(15, tSet() + +d.ts)); lsSet(TSET_KEY, v); $('#tsv').textContent = mmss(v); return; }
+  if (d.st != null) { const it = stretchList()[+d.st]; if (it) startQueue(stretchQueue([it])); return; }
+  if (d.pf != null) { S.pf = d.pf; render(); return; }
   if (d.tm) { startTimer(d.tm === 'set' ? tSet() : +d.tm, d.tn); return; }
   if (d.sc) { if (S.form && S.form.id) return toast('Prima salva o annulla la modifica'); S.cur = d.sc; S.form = null; render(); return; }
   if (d.op != null) { S.open = S.open === d.op ? null : d.op; render(); return; }
   if (d.mod) { const s = S.sessions.find(x => x.id === d.mod); if (!s || !scheda(s.scheda)) return toast('La scheda di questo allenamento non esiste più');
-    S.cur = s.scheda; S.form = newForm(s.scheda, s); S.tab = 'oggi'; window.scrollTo(0, 0); render(); return; }
+    S.cur = s.scheda; S.form = newForm(s.scheda, s); S.tab = 'oggi'; SC().scrollTo(0, 0); render(); return; }
   if (d.del) { if (!(await ask('Eliminare questo allenamento? Non si può annullare.', 'Elimina'))) return;
     S.sessions = S.sessions.filter(x => x.id !== d.del); try { await Store.delSess(d.del); toast('Eliminato'); } catch (er) { toast('Non riuscito, riprova'); } render(); return; }
   if (d.col) { await setColor(d.col); return; }
@@ -2035,6 +2152,8 @@ app.addEventListener('click', async e => {
   if (d.mv != null) { const sc = S.edit.cfg.schede.find(s => s.id === S.edit.cur), i = +d.mv, j = i + +d.d; [sc.esercizi[i], sc.esercizi[j]] = [sc.esercizi[j], sc.esercizi[i]]; if (S.editEx === i) S.editEx = j; else if (S.editEx === j) S.editEx = i; S.edit.dirty = true; render(); return; }
   const x = d.x; if (!x) return;
   if (x === 'annulla') { S.form = null; render(); return; }
+  if (x === 'stretchgo') { startQueue(stretchQueue(stretchList())); return; }
+  if (x === 'schermo') { S.cfg.schermo = !schermoOn(); render(); wakeSync(); await persistCfg(); return; }
   if (x === 'oggi') { S.form.data = today(); S.form.dataManuale = false; clearTimeout(draftT); lsSet(DRAFT_KEY, S.form); render(); return; }
   if (x === 'notif') { try { await Notification.requestPermission(); } catch (er) {} render(); return; }
   if (x === 'provanotif') { startTimer(5, 'Prova avviso'); return; }
@@ -2110,8 +2229,10 @@ async function importFile(file) {
   if (!S.cfg.routine) S.cfg.routine = clone(DEFAULT_CFG.routine);
   S.sessions = Array.isArray(d.sessions) ? d.sessions : [];
   applyTheme();
+  if (migrato && S.cfgSaved) Store.saveCfg(S.cfg).catch(() => {});   // salva in silenzio gli aggiornamenti delle schede
+  wakeSync();
   const tm = lsGet(TIMER_KEY);
-  if (tm && tm.end > Date.now()) { T.end = tm.end; T.dur = tm.dur; T.nome = tm.nome; buildTimer(); T.iv = setInterval(tick, 250); tick(); }
+  if (tm && tm.end > Date.now()) { T.end = tm.end; T.dur = tm.dur; T.nome = tm.nome; T.queue = Array.isArray(tm.queue) ? tm.queue : []; buildTimer(); T.iv = setInterval(tick, 250); tick(); }
   // funziona offline e chiede a iOS di non cancellare i dati
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
