@@ -172,6 +172,7 @@ body.timing #sc{padding-bottom:calc(240px + env(safe-area-inset-bottom))}
 .btn svg{width:18px;height:18px;flex:none}
 .btn[data-x="stretchgo"]{display:inline-flex;align-items:center;gap:6px}
 #timer .tn{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}
+.done{margin:8px 0 0;font-size:13px;color:var(--up);background:var(--upBg);border-radius:8px;padding:6px 9px}.done b{color:inherit}
 /* --- progressi --- */
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
 .stats div{display:flex;flex-direction:column}.stats b{font-size:26px;font-weight:800;line-height:1.1}.stats span{font-size:12px;color:var(--mut)}
@@ -1703,10 +1704,10 @@ const nCar = t => window.Intl && Intl.Segmenter ? [...new Intl.Segmenter('it', {
 const sorted = () => S.sessions.slice().sort((a, b) => a.data < b.data ? -1 : a.data > b.data ? 1 : (a.salvato || 0) - (b.salvato || 0));
 
 /* ultima volta e suggerimento: la doppia progressione */
-function last(nome, exceptId) {
-  const ss = sorted();
+function last(nome, except) {
+  const ss = sorted(), no = [].concat(except || []);
   for (let i = ss.length - 1; i >= 0; i--) {
-    if (ss[i].id === exceptId) continue;
+    if (no.includes(ss[i].id)) continue;
     const e = (ss[i].esercizi || []).find(x => x.nome === nome && x.rip && x.rip.length);
     if (e) return { ...e, data: ss[i].data };
   }
@@ -1729,11 +1730,24 @@ const lastTxt = l => !l ? '—' : `${l.kg != null ? fmt(l.kg) + ' kg · ' : ''}$
 const srTxt = e => `${e.serie} × ${e.min === e.max ? e.min : e.min + '-' + e.max}${e.lato ? ' per lato' : ''}${e.rec ? ' · ' + e.rec : ''}`;
 
 /* ============================ ALLENAMENTO ============================ */
+// la seduta già salvata in una certa data (una sola al giorno)
+const sedutaDel = (data, notId) => S.sessions.find(x => x.data === data && x.id !== notId);
+const haValori = f => !!f && Object.values(f.values || {}).some(v => (v.r || []).some(x => String(x ?? '').trim() !== ''));
+// allenamento successivo nella sequenza: 1A → 1B → 1C → 1A (stesso blocco: stesso primo carattere dell'id)
+function prossima(id) { const g = S.cfg.schede.filter(s => s.id[0] === id[0]), i = g.findIndex(s => s.id === id); return i < 0 ? null : g[(i + 1) % g.length].id; }
+function autoScheda() {
+  if (S.form && (S.form.id || haValori(S.form))) return false;   // allenamento in corso: non cambio niente
+  const ss = sorted(), ult = ss[ss.length - 1];
+  if (!ult || !scheda(ult.scheda)) return false;
+  const want = ult.data === today() ? ult.scheda : prossima(ult.scheda);   // oggi hai già iniziato: resta quella
+  if (!want || want === S.cur) return false;
+  S.cur = want; S.form = null; return true;
+}
 function newForm(id, base) {
   const sc = scheda(id); const values = {};
   for (const e of sc.esercizi) {
     const b = base && (base.esercizi || []).find(x => x.nome === e.nome);
-    const sg = suggest(e, last(e.nome, base && base.id));
+    const sd = base ? null : sedutaDel(today()), sg = suggest(e, last(e.nome, base ? base.id : sd && sd.id));
     const r = Array.from({ length: Math.max(e.serie, b ? b.rip.length : 0) }, (_, i) => b && b.rip[i] != null ? String(b.rip[i]) : '');
     const k = b ? b.kg : sg.kg;
     values[e.nome] = { kg: k == null ? '' : String(k).replace('.', ','), r };
@@ -1756,17 +1770,21 @@ function rOggi() {
     if (v.r.length !== n) v.r = Array.from({ length: n }, (_, i) => v.r[i] ?? '');
   }
   const card = e => {
-    const l = last(e.nome, f.id), sg = suggest(e, l), v = f.values[e.nome] || { kg: '', r: [] };
+    const sd = f.id ? null : sedutaDel(f.data), fatto = sd && sd.esercizi.find(x => x.nome === e.nome);
+    const l = last(e.nome, [f.id, sd && sd.id]), sg = suggest(e, l), v = f.values[e.nome] || { kg: '', r: [] };
     const reps = v.r.map((x, i) => `<label class="f"><span>S${i + 1}</span><input inputmode="numeric" pattern="[0-9]*" data-n="${esc(e.nome)}" data-k="r${i}" value="${esc(x)}" placeholder="${e.min}"></label>`).join('');
     const kg = e.unita === 'kg' ? `<label class="f"><span>kg</span><input class="kg" inputmode="decimal" data-n="${esc(e.nome)}" data-k="kg" value="${esc(v.kg)}" placeholder="kg"></label>` : '';
     const rs = secRec(e.rec);
     return `<div class="card ex"><div class="exh"><h3>${esc(e.nome)}</h3><div class="srow"><span class="sr">${esc(srTxt(e))}</span>${rs ? `<button class="tbtn" data-tm="${rs}" data-tn="${esc(e.nome)}" aria-label="Avvia recupero di ${mmss(rs)}">${CLOCK}${mmss(rs)}</button>` : e.gruppo !== 'addome' ? '<span class="ssn">superserie con il prossimo ↓</span>' : ''}</div></div>
+      ${fatto ? `<p class="done">✓ Salvato oggi: <b>${esc((fatto.kg != null ? fmt(fatto.kg) + ' kg · ' : '') + fatto.rip.join('-'))}</b> · se lo riscrivi, lo aggiorni</p>` : ''}
       <div class="meta">Ultima volta: <b>${esc(lastTxt(l))}</b></div><span class="sug ${sg.cls}">${esc(sg.txt)}</span>
       <div class="inp ${e.unita === 'kg' ? '' : 'nokg'}" style="--n:${v.r.length}">${kg}${reps}</div>
       ${e.alt ? `<p class="alt"><b>Occupato?</b> ${esc(e.alt)}</p>` : ''}${e.note ? `<details><summary>Come eseguirlo</summary>${esc(e.note)}</details>` : ''}</div>`;
   };
   const pesi = sc.esercizi.filter(e => e.gruppo !== 'addome'), addome = sc.esercizi.filter(e => e.gruppo === 'addome');
+  const ult = sorted().slice(-1)[0];
   return `<div class="chips">${S.cfg.schede.map(s => `<button class="chip ${s.id === S.cur ? 'on' : ''}" data-sc="${esc(s.id)}">${esc(sigla(s))}</button>`).join('')}</div>
+  ${ult && !f.id ? `<p class="note" style="margin:0 6px 6px">${ult.data === today() ? `Oggi hai già salvato ${ult.esercizi.length} esercizi di ${esc(siglaDi(ult.scheda))}: i prossimi si aggiungono allo stesso allenamento.` : `Ultimo allenamento: ${esc(siglaDi(ult.scheda))} il ${esc(fdate(ult.data))}${prossima(ult.scheda) === S.cur ? ` · oggi tocca a ${esc(siglaDi(S.cur))}` : ''}`}</p>` : ''}
   ${f.id ? `<div class="card" style="border-color:var(--acc)"><b>Stai modificando l'allenamento del ${esc(fdate(f.data))}</b><div class="row" style="margin-top:8px"><button class="btn sm" data-x="annulla">Annulla modifica</button></div></div>` : ''}
   <div class="sh"><h2>${esc(sc.nome)}</h2><span class="row" style="gap:8px"><input type="date" id="fdata" value="${esc(f.data)}" aria-label="Data">${f.dataManuale && !f.id && f.data !== today() ? '<button class="btn sm" data-x="oggi">Oggi</button>' : ''}</span></div>
   ${(sc.riscaldamento || []).length ? `<details class="card risc" id="risc" ${lsGet(RISC_KEY) === false ? '' : 'open'}><summary><b>Riscaldamento</b><span class="note">${sc.riscaldamento.length} esercizi</span></summary><ul>${sc.riscaldamento.map(l => { const [n, q, c] = l.split('|').map(x => x.trim()); return `<li><span>${esc(n)}${c ? `<small>${esc(c)}</small>` : ''}</span>${q ? `<b>${esc(q)}</b>` : ''}</li>`; }).join('')}</ul></details>` : ''}
@@ -1789,12 +1807,26 @@ async function saveWorkout() {
     es.push({ nome: e.nome, unita: e.unita, kg: e.unita === 'kg' ? num(v.kg) : null, rip });
   }
   if (!es.length) { toast('Scrivi le ripetizioni di almeno un esercizio'); return; }
-  const s = { id: f.id || uid(), data: f.data || today(), scheda: f.scheda, esercizi: es, note: f.note || '', salvato: f.salvato || Date.now() };
+  let s = { id: f.id || uid(), data: f.data || today(), scheda: f.scheda, esercizi: es, note: f.note || '', salvato: f.salvato || Date.now() };
+  // stessa data di un allenamento già salvato: unisco (un esercizio già presente viene aggiornato)
+  const gia = sedutaDel(s.data, s.id), vecchio = gia && f.id ? f.id : null;
+  if (gia) {
+    const m = clone(gia);
+    for (const e of es) { const k = m.esercizi.findIndex(x => x.nome === e.nome); if (k >= 0) m.esercizi[k] = e; else m.esercizi.push(e); }
+    const ordine = (scheda(m.scheda) || sc).esercizi.map(x => x.nome), pos = n => { const k = ordine.indexOf(n); return k < 0 ? 99 : k; };
+    m.esercizi.sort((a, b) => pos(a.nome) - pos(b.nome));
+    if (s.note && !(m.note || '').includes(s.note)) m.note = [m.note, s.note].filter(Boolean).join(' · ');
+    s = m;
+  }
   const i = S.sessions.findIndex(x => x.id === s.id);
   if (i >= 0) S.sessions[i] = s; else S.sessions.push(s);
-  try { await Store.saveSess(s); } catch (e) { toast(e && e.code === 'quota_exceeded' ? 'Archivio pieno: esporta un backup ed elimina vecchi allenamenti' : 'Salvataggio non riuscito, riprova'); return; }
+  try {
+    await Store.saveSess(s);
+    if (vecchio) { S.sessions = S.sessions.filter(x => x.id !== vecchio); await Store.delSess(vecchio); }
+  } catch (e) { toast(e && e.code === 'quota_exceeded' ? 'Archivio pieno: esporta un backup ed elimina vecchi allenamenti' : 'Salvataggio non riuscito, riprova'); return; }
   try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
-  toast(`Salvato: ${es.length} esercizi`); S.form = null; SC().scrollTo(0, 0); render();
+  toast(gia ? `Aggiunto all'allenamento del ${fdate(s.data)}: ${s.esercizi.length} esercizi in tutto` : `Salvato: ${es.length} esercizi`);
+  const y = SC().scrollTop; S.form = null; render(); SC().scrollTop = y;   // resti dove eri: puoi continuare con gli esercizi successivi
 }
 
 /* ============================ PROGRESSI ============================ */
@@ -2061,6 +2093,7 @@ document.addEventListener('visibilitychange', () => {
   if (T.end) tick();
   // riaprendo l'app il giorno dopo, la data torna a oggi (se non l'avevi scelta tu)
   if (S.tab === 'oggi' && S.form && !S.form.dataManuale && S.form.data !== today()) { S.form.data = today(); saveDraft(); const d = $('#fdata'); if (d) d.value = S.form.data; }
+  if (S.tab === 'oggi' && S.cfg && autoScheda()) render();
 });
 
 /* ============================ render ============================ */
@@ -2238,6 +2271,7 @@ async function importFile(file) {
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   const dr = lsGet(DRAFT_KEY);
   if (dr && dr.scheda && scheda(dr.scheda) && dr.values) { S.cur = dr.scheda; S.form = dr; }
+  autoScheda();   // apre l'allenamento che tocca oggi
   $('#mode').classList.toggle('ok', Store.mode === 'cloud');
   $('#mode').textContent = Store.mode === 'cloud' ? 'Salvato nel tuo account' : Store.mode === 'mem' ? 'Non salvato' : 'Salvato sul telefono';
   render();
