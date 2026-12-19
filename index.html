@@ -179,6 +179,7 @@ body.timing #sc{padding-bottom:calc(240px + env(safe-area-inset-bottom))}
    Rimedio noto: il documento è alto almeno lo schermo + la barra di stato. --- */
 html{min-height:calc(100% + env(safe-area-inset-top))}
 body{min-height:calc(100vh + env(safe-area-inset-top))}
+.strd{margin-top:10px;color:var(--ink)}.strd summary{color:var(--accD);font-weight:700;font-size:14px}
 /* --- progressi --- */
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
 .stats div{display:flex;flex-direction:column}.stats b{font-size:26px;font-weight:800;line-height:1.1}.stats span{font-size:12px;color:var(--mut)}
@@ -1536,7 +1537,7 @@ const SCHEDE_COMPLETE = [
  }
 ];
 const PROGRAMMI = { breve: SCHEDE_BREVI, completo: SCHEDE_COMPLETE };
-const DEFAULT_CFG = { v: 1, programma: 'breve', routineV: 2, absV: 2, schede: JSON.parse(JSON.stringify(SCHEDE_BREVI)) };
+const DEFAULT_CFG = { v: 1, programma: 'breve', routineV: 2, absV: 2, stretchV: 1, schede: JSON.parse(JSON.stringify(SCHEDE_BREVI)) };
 /* Riscaldamento di ogni allenamento: una riga per esercizio, «nome | quantità | nota».
    Si modifica anche dall'app (Scheda → Riscaldamento). */
 const DEFAULT_RISC = {
@@ -1604,6 +1605,45 @@ const DEFAULT_RISC = {
 };
 const RISC_BASE = ["Cardio leggero | 5' | sforzo 3-4 su 10", "Mobilità: braccia, busto, squat a corpo libero | 10 ciascuno", "Serie di avvicinamento sul primo esercizio | 10 al 40% · 6 al 70%"];
 // (le schede predefinite hanno già il loro riscaldamento)
+/* Stretching di fine allenamento per ogni scheda: una riga per posizione, «nome | quantità | nota».
+   Base fissa per la catena posteriore (femorali, glutei, polpacci, lombari) + i muscoli del giorno. */
+const STRETCH_POST = {
+ femorali: "Femorali seduto | 45\" per lato | Gamba tesa, punta del piede verso di te, schiena dritta: piegati dalle anche, non arrotondare.",
+ femoraliPiedi: "Femorali in piedi, tallone su un rialzo | 30\" per lato | Tallone su una panca bassa, gamba tesa, bacino indietro.",
+ glutei: "Glutei (figura 4) | 40\" per lato | Supino, caviglia sul ginocchio opposto, tira la coscia verso il petto.",
+ polpacci: "Polpacci al muro | 30\" per lato | Gamba dietro tesa e tallone a terra; negli ultimi secondi piega un po' il ginocchio.",
+ lombari: "Lombari (ginocchia al petto) | 30\" | Supino, abbraccia le ginocchia e dondola piano.",
+ avanti: "Piegamento in avanti in piedi | 40\" | Ginocchia morbide, lascia cadere busto e braccia, respira: allunga tutta la catena posteriore."
+};
+const DEFAULT_STRETCH = {
+ "1A": ["Flessori dell'anca (affondo basso) | 40\" per lato | Ginocchio dietro a terra, stringi il gluteo e porta il bacino avanti.",
+        "Quadricipite | 30\" per lato | In piedi, tallone verso il gluteo, ginocchia vicine.",
+        STRETCH_POST.femorali, STRETCH_POST.glutei,
+        "Pettorale al muro | 30\" per lato | Avambraccio sullo stipite a 90°, ruota il busto dall'altra parte.",
+        STRETCH_POST.lombari],
+ "1B": [STRETCH_POST.femorali, STRETCH_POST.femoraliPiedi, STRETCH_POST.glutei, STRETCH_POST.polpacci,
+        "Dorsali (child's pose) | 40\" | Seduto sui talloni, braccia avanti, sposta le mani a destra e a sinistra.",
+        STRETCH_POST.lombari],
+ "1C": [STRETCH_POST.femorali,
+        "Adduttori (farfalla) | 40\" | Seduto, piante dei piedi unite, ginocchia verso terra; busto dritto in avanti.",
+        "Flessori dell'anca (affondo basso) | 40\" per lato | Ginocchio dietro a terra, bacino avanti.",
+        STRETCH_POST.polpacci,
+        "Avambracci (flessori ed estensori) | 30\" per lato | Braccio teso, tira le dita verso di te col palmo in su, poi in giù.",
+        STRETCH_POST.lombari],
+ "2A": ["Flessori dell'anca (affondo basso) | 40\" per lato | Ginocchio dietro a terra, stringi il gluteo e porta il bacino avanti.",
+        "Quadricipite | 30\" per lato | In piedi, tallone verso il gluteo, ginocchia vicine.",
+        STRETCH_POST.femorali, STRETCH_POST.glutei,
+        "Spalle e tricipiti | 30\" per lato | Braccio incrociato al petto, poi piegato dietro la testa.",
+        STRETCH_POST.avanti],
+ "2B": [STRETCH_POST.femorali, STRETCH_POST.femoraliPiedi, STRETCH_POST.glutei, STRETCH_POST.polpacci,
+        STRETCH_POST.avanti, STRETCH_POST.lombari],
+ "2C": [STRETCH_POST.femorali,
+        "Adduttori (farfalla) | 40\" | Seduto, piante dei piedi unite, ginocchia verso terra; busto dritto in avanti.",
+        STRETCH_POST.glutei, STRETCH_POST.polpacci,
+        "Avambracci (flessori ed estensori) | 30\" per lato | Braccio teso, tira le dita verso di te col palmo in su, poi in giù.",
+        STRETCH_POST.lombari]
+};
+for (const s of [...SCHEDE_BREVI, ...SCHEDE_COMPLETE, ...DEFAULT_CFG.schede]) if (!s.stretching && DEFAULT_STRETCH[s.id]) s.stretching = DEFAULT_STRETCH[s.id].slice();
 // schede salvate prima che esistesse il riscaldamento: prendono quello predefinito
 let migrato = false;
 const NUOVI_STRETCH = ['Avambracci (flessori ed estensori)', 'Lombari (ginocchia al petto)'];
@@ -1615,6 +1655,8 @@ function fixCfg(c) {
     c.routine.stretching.push(...nuove); c.routineV = 2; migrato = true;
   }
   // addominali a corpo libero al posto di cavi e macchine; alternativa per il leg curl
+  // stretching per scheda: le schede salvate prima lo ricevono una volta
+  if ((c.stretchV || 0) < 1) { for (const sc of c.schede || []) if (!Array.isArray(sc.stretching) && DEFAULT_STRETCH[sc.id]) sc.stretching = DEFAULT_STRETCH[sc.id].slice(); c.stretchV = 1; migrato = true; }
   if ((c.absV || 0) < 2) {
     for (const sc of c.schede || []) {
       const def = (PROGRAMMI[c.programma || 'completo'] || []).find(d => d.id === sc.id);
@@ -1658,7 +1700,7 @@ DEFAULT_CFG.routine = {
 
 /* ============================ utilità ============================ */
 const $ = s => document.querySelector(s);
-const VERSIONE = '14 · 12/12/2026';
+const VERSIONE = '15 · 19/12/2026';
 const SC = () => document.scrollingElement || document.documentElement;   // la pagina scorre normalmente
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = v => { if (v === '' || v == null) return null; const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : null; };
@@ -1799,7 +1841,9 @@ function rOggi() {
   <div class="sec">Pesi</div>${pesi.map(card).join('')}
   ${addome.length ? `<div class="sec">${addome.length > 1 ? 'Addominali in superserie · 45" tra un giro e l\'altro' : 'Addominali · sul tappetino'}</div>${addome.map(card).join('')}` : ''}
   <div class="sec">Finale</div>
-  <div class="card"><b>Cardio</b><p class="note" style="margin:4px 0 10px">${esc(sc.cardio || '—')}</p><b>Stretching</b><p class="note" style="margin:4px 0 8px">Lista e timer di ogni posizione in «Altro».</p><button class="btn sm pri" data-x="stretchgo">${CLOCK} Stretching guidato · circa ${stretchMin()} min</button></div>
+  <div class="card"><b>Cardio</b><p class="note" style="margin:4px 0 10px">${esc(sc.cardio || '—')}</p><b>Stretching</b><p class="note" style="margin:4px 0 8px">${stretchList(stretchDi(sc)).length} posizioni per questo allenamento, con la catena posteriore sempre dentro.</p>
+  <button class="btn sm pri" data-x="stretchgo" data-sch="${esc(sc.id)}">${CLOCK} Stretching guidato · circa ${stretchMin(stretchDi(sc))} min</button>
+  <details class="strd"><summary>Vedi le posizioni</summary><ol class="rt" style="padding-left:20px;margin:8px 0 0">${stretchList(stretchDi(sc)).map((it, i) => `<li><div class="rtl"><span><b>${esc(it.n)}${it.q ? ' · ' + esc(it.q) : ''}</b><span class="note">${esc(it.c)}</span></span>${it.sec ? `<button class="tbtn" data-st="${i}" data-sch="${esc(sc.id)}" aria-label="Avvia timer per ${esc(it.n)}">${CLOCK}${mmss(it.sec)}${it.lato ? ' ×2' : ''}</button>` : ''}</div></li>`).join('')}</ol></details></div>
   <label class="note" style="display:block;margin:12px 4px 4px">Note (facoltative)</label><textarea id="fnote" rows="2" placeholder="Sensazioni, macchina occupata, …">${esc(f.note)}</textarea>`;
 }
 let draftT;
@@ -1943,6 +1987,7 @@ function rSch() {
   <div class="card"><div class="ed"><label class="w sgl">Sigla<input id="sigla" data-sf="sigla" value="${esc(sigla(sc))}" autocomplete="off" aria-label="Sigla nel menu in alto, fino a 4 caratteri o emoji"><small>max 4, anche emoji</small></label>
   <label class="w">Nome dell'allenamento<input data-sf="nome" value="${esc(sc.nome)}"></label>
   <label class="w">Riscaldamento <span>una riga per esercizio: nome | quantità | nota</span><textarea rows="9" data-sf="risc">${esc((sc.riscaldamento || []).join('\n'))}</textarea></label>
+  <label class="w">Stretching <span>una riga per posizione: nome | quantità (es. 30" per lato) | nota</span><textarea rows="7" data-sf="stretch">${esc((sc.stretching || []).join('\n'))}</textarea></label>
   <label class="w">Cardio finale<textarea rows="2" data-sf="cardio">${esc(sc.cardio)}</textarea></label></div></div>
   <div class="card">${sc.esercizi.map((e, i) => `<div class="exr"><button class="t" data-oe="${i}" style="background:none;border:0;text-align:left;color:var(--ink);font:inherit;padding:4px 0">${esc(e.nome)}<small>${esc(srTxt(e))}${e.gruppo === 'addome' ? ' · addominali' : ''}</small></button>
     <button class="ic" data-mv="${i}" data-d="-1" aria-label="Sposta su" ${i ? '' : 'disabled'}>↑</button><button class="ic" data-mv="${i}" data-d="1" aria-label="Sposta giù" ${i < sc.esercizi.length - 1 ? '' : 'disabled'}>↓</button></div>
@@ -1972,7 +2017,7 @@ function applyTheme() {
 async function setColor(c) { S.cfg.tema = { acc: c }; applyTheme(); render(); await persistCfg(); }
 
 /* ============================ STRETCHING ============================ */
-const stretchList = () => (S.cfg.routine.stretching || []).map(l => { const [n, q = '', c = ''] = l.split('|').map(x => x.trim()); return { n, q, c, sec: secRec(q), lato: /per lato/i.test(q) }; });
+const stretchList = (lines = S.cfg.routine.stretching) => (lines || []).map(l => { const [n, q = '', c = ''] = l.split('|').map(x => x.trim()); return { n, q, c, sec: secRec(q), lato: /per lato/i.test(q) }; });
 function stretchQueue(items) {
   const passi = [];
   for (const it of items) if (it.sec) for (const lato of it.lato ? [' · destro', ' · sinistro'] : ['']) passi.push({ sec: it.sec, nome: it.n + lato });
@@ -1980,14 +2025,15 @@ function stretchQueue(items) {
   passi.forEach((x, i) => { if (i) q.push({ sec: 5, nome: 'Cambia: ' + x.nome }); q.push({ sec: x.sec, nome: `${x.nome} (${i + 1}/${passi.length})` }); });
   return q;
 }
-const stretchMin = () => Math.max(1, Math.round(stretchQueue(stretchList()).reduce((a, x) => a + x.sec, 0) / 60));
+const stretchMin = lines => Math.max(1, Math.round(stretchQueue(stretchList(lines)).reduce((a, x) => a + x.sec, 0) / 60));
+const stretchDi = sc => sc && Array.isArray(sc.stretching) && sc.stretching.length ? sc.stretching : S.cfg.routine.stretching;   // la scheda, altrimenti la lista di Altro
 function startQueue(q) { if (!q.length) return toast('Nessun esercizio con un tempo'); const [first, ...rest] = q; startTimer(first.sec, first.nome); T.queue = rest; lsSet(TIMER_KEY, { end: T.end, dur: T.dur, nome: T.nome, queue: T.queue }); }
 
 /* ============================ ALTRO ============================ */
 function rAlt() {
   const rt = (k, t) => `<div class="card"><div class="exh"><h3 style="font-size:19px">${t}</h3><button class="btn sm" data-rt="${k}">${S.rtEdit === k ? 'Fatto' : 'Modifica'}</button></div>
     ${S.rtEdit === k ? `<p class="note">Una riga per esercizio: nome | quantità | come.</p><textarea rows="12" id="rtta">${esc((S.cfg.routine[k] || []).join('\n'))}</textarea>`
-    : `${k === 'stretching' ? `<button class="btn sm pri" data-x="stretchgo" style="margin-top:10px">${CLOCK} Stretching guidato · circa ${stretchMin()} min</button>` : ''}<ol class="rt" style="padding-left:20px;margin:10px 0 0">${(S.cfg.routine[k] || []).map((l, i) => { const [n, q, c] = l.split('|').map(x => x.trim()); const sec = k === 'stretching' ? secRec(q || '') : 0;
+    : `${k === 'stretching' ? `<button class="btn sm pri" data-x="stretchgo" style="margin-top:10px">${CLOCK} Stretching completo guidato · circa ${stretchMin()} min</button>` : ''}<ol class="rt" style="padding-left:20px;margin:10px 0 0">${(S.cfg.routine[k] || []).map((l, i) => { const [n, q, c] = l.split('|').map(x => x.trim()); const sec = k === 'stretching' ? secRec(q || '') : 0;
       return `<li><div class="rtl"><span><b>${esc(n)}${q ? ' · ' + esc(q) : ''}</b><span class="note">${esc(c || '')}</span></span>${sec ? `<button class="tbtn" data-st="${i}" aria-label="Avvia timer per ${esc(n)}">${CLOCK}${mmss(sec)}${/per lato/i.test(q) ? ' ×2' : ''}</button>` : ''}</div></li>`; }).join('')}</ol>`}</div>`;
   const where = Store.mode === 'cloud' ? 'I dati sono salvati nel tuo account Claude: li ritrovi aprendo l\'app da qualsiasi dispositivo.' : Store.mode === 'mem' ? 'Questo browser non permette di salvare: i dati si perdono alla chiusura. Esporta un backup prima di uscire.' : 'I dati sono salvati solo su questo telefono, in questo browser. Esporta un backup ogni tanto.';
   const cur = ((S.cfg.tema && S.cfg.tema.acc) || COLORI[0][0]).toLowerCase();
@@ -2004,7 +2050,7 @@ function rAlt() {
     perm === 'default' ? '<button class="btn sm pri" data-x="notif">Attiva notifiche</button>' : perm === 'granted' ? '<button class="btn sm" data-x="provanotif">Prova (5 secondi)</button>' : ''}</div>`;
   const schermo = `<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h3 style="font-size:19px">Schermo sempre acceso</h3><button class="tog ${schermoOn() ? 'on' : ''}" data-x="schermo" role="switch" aria-checked="${schermoOn()}" aria-label="Schermo sempre acceso"><i></i></button></div>
     <p class="note" style="margin:6px 0 0">${'wakeLock' in navigator ? 'Con l\'app aperta lo schermo non si spegne, anche se non lo tocchi. Durante un timer resta acceso comunque.' : 'Questa versione di iOS non lo permette alle app web: serve iOS 18.4 o successivo. Intanto puoi allungare Impostazioni → Schermo e luminosità → Blocco automatico.'}</p></div>`;
-  return `<div class="sh"><h2>Altro</h2></div>${colore}${schermo}${avviso}${rt('stretching', 'Stretching di fine allenamento')}${rt('mobilita', 'Mobilità del mattino')}
+  return `<div class="sh"><h2>Altro</h2></div>${colore}${schermo}${avviso}${rt('stretching', 'Stretching completo')}${rt('mobilita', 'Mobilità del mattino')}
   <div class="card"><h3 style="font-size:19px">Dati e backup</h3><p class="note">${where}${Store.mode !== 'cloud' ? ` Ultimo backup: <b>${giorni == null ? 'mai' : giorni === 0 ? 'oggi' : giorni === 1 ? 'ieri' : giorni + ' giorni fa'}</b>.` : ''}</p>
   <div class="row"><button class="btn sm" data-x="expjson">Esporta backup</button><button class="btn sm" data-x="expcsv">Esporta per Excel (CSV)</button>
   <label class="btn sm" style="display:inline-flex;align-items:center;cursor:pointer">Importa backup<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
@@ -2133,7 +2179,8 @@ app.addEventListener('input', e => {
   }
   if (S.tab === 'sch' && S.edit) {
     const sc = S.edit.cfg.schede.find(s => s.id === S.edit.cur);
-    if (t.dataset.sf === 'risc') { sc.riscaldamento = t.value.split('\n').map(x => x.trim()).filter(Boolean); markDirty(); }
+    if (t.dataset.sf === 'stretch') { sc.stretching = t.value.split('\n').map(x => x.trim()).filter(Boolean); markDirty(); }
+    else if (t.dataset.sf === 'risc') { sc.riscaldamento = t.value.split('\n').map(x => x.trim()).filter(Boolean); markDirty(); }
     else if (t.dataset.sf === 'sigla') { sc.sigla = t.value; const c = app.querySelector(`[data-esc="${CSS.escape(sc.id)}"]`); if (c) c.textContent = t.value.trim() || sc.id; markDirty(); }
     else if (t.dataset.sf) { sc[t.dataset.sf] = t.value; markDirty(); }
     if (t.dataset.ef) { const ex = sc.esercizi[+t.closest('[data-ei]').dataset.ei], k = t.dataset.ef;
@@ -2166,7 +2213,7 @@ app.addEventListener('click', async e => {
   const b = e.target.closest('button,[data-op]'); if (!b) return;
   const d = b.dataset;
   if (d.ts) { const v = Math.min(600, Math.max(15, tSet() + +d.ts)); lsSet(TSET_KEY, v); $('#tsv').textContent = mmss(v); return; }
-  if (d.st != null) { const it = stretchList()[+d.st]; if (it) startQueue(stretchQueue([it])); return; }
+  if (d.st != null) { const it = stretchList(d.sch ? stretchDi(scheda(d.sch)) : undefined)[+d.st]; if (it) startQueue(stretchQueue([it])); return; }
   if (d.pf != null) { S.pf = d.pf; render(); return; }
   if (d.tm) { startTimer(d.tm === 'set' ? tSet() : +d.tm, d.tn); return; }
   if (d.sc) { if (S.form && S.form.id) return toast('Prima salva o annulla la modifica'); S.cur = d.sc; S.form = null; render(); return; }
@@ -2185,7 +2232,7 @@ app.addEventListener('click', async e => {
     if (!(await ask(d.prog === 'breve' ? 'Passare alle schede brevi (circa 1 ora)? Esercizi, recuperi e riscaldamento di 1A…2C vengono sostituiti; sigle, schede tue, colore e storico restano.' : 'Tornare alle schede complete (circa 1h30)? Esercizi, recuperi e riscaldamento di 1A…2C vengono sostituiti; sigle, schede tue, colore e storico restano.', 'Cambia', false))) return;
     for (const def of PROGRAMMI[d.prog]) {
       const nuovo = clone(def), cur = E.cfg.schede.find(q => q.id === def.id);
-      if (cur) { nuovo.sigla = cur.sigla; for (const k of Object.keys(cur)) delete cur[k]; Object.assign(cur, nuovo); } else E.cfg.schede.push(nuovo);
+      if (cur) { nuovo.sigla = cur.sigla; if (Array.isArray(cur.stretching)) nuovo.stretching = cur.stretching; for (const k of Object.keys(cur)) delete cur[k]; Object.assign(cur, nuovo); } else E.cfg.schede.push(nuovo);
     }
     E.cfg.programma = d.prog; S.cfg = E.cfg; S.edit = null; S.editEx = null;
     await persistCfg(); toast(d.prog === 'breve' ? 'Schede brevi attive' : 'Schede complete attive'); render(); return;
@@ -2193,7 +2240,7 @@ app.addEventListener('click', async e => {
   if (d.mv != null) { const sc = S.edit.cfg.schede.find(s => s.id === S.edit.cur), i = +d.mv, j = i + +d.d; [sc.esercizi[i], sc.esercizi[j]] = [sc.esercizi[j], sc.esercizi[i]]; if (S.editEx === i) S.editEx = j; else if (S.editEx === j) S.editEx = i; S.edit.dirty = true; render(); return; }
   const x = d.x; if (!x) return;
   if (x === 'annulla') { S.form = null; render(); return; }
-  if (x === 'stretchgo') { startQueue(stretchQueue(stretchList())); return; }
+  if (x === 'stretchgo') { startQueue(stretchQueue(stretchList(d.sch ? stretchDi(scheda(d.sch)) : undefined))); return; }
   if (x === 'schermo') { S.cfg.schermo = !schermoOn(); render(); wakeSync(); await persistCfg(); return; }
   if (x === 'oggi') { S.form.data = today(); S.form.dataManuale = false; clearTimeout(draftT); lsSet(DRAFT_KEY, S.form); render(); return; }
   if (x === 'notif') { try { await Notification.requestPermission(); } catch (er) {} render(); return; }
@@ -2213,7 +2260,7 @@ app.addEventListener('click', async e => {
   if (x === 'delex') { if (!(await ask(`Eliminare «${sc.esercizi[S.editEx].nome}» dalla scheda ${sigla(sc)}?`, 'Elimina'))) return; sc.esercizi.splice(S.editEx, 1); S.editEx = null; E.dirty = true; render(); return; }
   if (x === 'nuovasc') { let n = 1; while (E.cfg.schede.some(s => s.id === 'N' + n)) n++; const id = 'N' + n;
     let k = 3; while (E.cfg.schede.some(s => sigla(s) === k + 'A')) k++;
-    E.cfg.schede.push({ id, sigla: k + 'A', nome: 'Nuovo allenamento', cardio: '', riscaldamento: RISC_BASE.slice(), esercizi: [] }); E.cur = id; S.editEx = null; E.dirty = true; render();
+    E.cfg.schede.push({ id, sigla: k + 'A', nome: 'Nuovo allenamento', cardio: '', riscaldamento: RISC_BASE.slice(), stretching: [], esercizi: [] }); E.cur = id; S.editEx = null; E.dirty = true; render();
     const f = $('#sigla'); if (f) { f.focus(); f.select(); } toast('Scegli la sigla della nuova scheda'); return; }
   if (x === 'delsc') { if (!(await ask(`Eliminare l'allenamento ${sigla(sc)}? Gli allenamenti già salvati restano nello storico.`, 'Elimina'))) return;
     E.cfg.schede = E.cfg.schede.filter(s => s !== sc); E.cur = E.cfg.schede[0] && E.cfg.schede[0].id; E.dirty = true; render(); return; }
