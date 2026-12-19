@@ -1700,8 +1700,28 @@ DEFAULT_CFG.routine = {
 
 /* ============================ utilità ============================ */
 const $ = s => document.querySelector(s);
-const VERSIONE = '15 · 19/12/2026';
+const VERSIONE = '16 · 19/12/2026';
 const SC = () => document.scrollingElement || document.documentElement;   // la pagina scorre normalmente
+/* iPhone, app dalla schermata Home: la prima volta che si apre la tastiera iOS rimpicciolisce
+   lo schermo dell'app e non lo riallarga quando la tastiera si chiude. Risultato: barra in basso
+   e tasto Salva restano sollevati a metà schermo (o banda nera in fondo) finché non chiudi l'app.
+   Rimedio: quando la tastiera si chiude, se lo schermo è rimasto più basso del massimo visto,
+   nascondo e rimostro la pagina in un solo passaggio (nessun fotogramma visibile): iOS ricalcola
+   l'altezza giusta. La posizione dello scorrimento viene ripristinata. */
+let maxVH = window.innerHeight;
+addEventListener('resize', () => { maxVH = Math.max(maxVH, window.innerHeight); });
+function riparaSchermo() {
+  if (maxVH - window.innerHeight <= 4) return;   // solo quando è davvero rimasto bloccato
+  const a = document.activeElement;
+  if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;   // tastiera ancora aperta
+  const y = SC().scrollTop, b = document.body;
+  b.style.display = 'none';
+  void b.offsetHeight;   // ricalcolo immediato, senza disegnare nel mezzo
+  b.style.display = '';
+  SC().scrollTop = y;
+}
+document.addEventListener('focusout', () => { setTimeout(riparaSchermo, 140); setTimeout(riparaSchermo, 600); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(riparaSchermo, 300); });
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = v => { if (v === '' || v == null) return null; const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : null; };
 const fmt = n => n == null ? '' : Number(n).toLocaleString('it-IT', {maximumFractionDigits: 2});
